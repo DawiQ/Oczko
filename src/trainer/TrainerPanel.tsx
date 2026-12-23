@@ -13,29 +13,32 @@ export const TRAINER_SAMPLES = 1500;
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-/** The evaluation for my current decision (null while computing / not my turn).
- *  `allow` is asked once per decision (a free player's daily hints): false →
- *  "locked". */
+/** What the trainer shows for my current decision: the chances, "ask" (a free
+ *  player: a hint waits for a tap), "locked" (today's hints are used up), or
+ *  null (computing, not my turn, or nothing to decide). */
+export type TrainerState = Evaluation | "ask" | "locked" | null;
+
+/** A free player's daily hints: one is spent per decision, only when asked for. */
+export interface HintGate {
+  left: number;
+  spend: () => boolean;
+}
+
 export function useTrainer(
   snap: GameSnapshot,
   enabled: boolean,
-  evaluatorFactory: () => ChunkedEvaluator = chunkedEvaluator,
-  allow?: () => boolean
-): Evaluation | "locked" | null {
+  { evaluatorFactory = chunkedEvaluator, gate }: { evaluatorFactory?: () => ChunkedEvaluator; gate?: HintGate } = {}
+): { state: TrainerState; ask: () => void } {
   // Only real decisions (not a forced move, e.g. the bank drawing to 17).
   const key = enabled && snap.phase === "myTurn" && snap.view.legal.length > 1 ? `${snap.roundNo}:${snap.view.myHand.join(",")}` : null;
   const view = snap.view;
-  const [ev, setEv] = useState<{ key: string; e: Evaluation | "locked" } | null>(null);
+  const [ev, setEv] = useState<{ key: string; e: Evaluation } | null>(null);
   const evaluator = useRef<ChunkedEvaluator | null>(null);
-  // Decisions already paid for (an effect run again must not spend twice).
-  const paid = useRef(new Set<string>());
+  // The decision whose hint was asked for (and paid).
+  const [asked, setAsked] = useState<string | null>(null);
+  const open = key !== null && (!gate || asked === key);
   useEffect(() => {
-    if (!key) return;
-    if (allow && !paid.current.has(key) && !allow()) {
-      void Promise.resolve().then(() => setEv({ key, e: "locked" }));
-      return;
-    }
-    paid.current.add(key);
+    if (!key || !open) return;
     const e = (evaluator.current ??= evaluatorFactory());
     e.cancel();
     let seed = 0;
@@ -46,25 +49,52 @@ export function useTrainer(
     return () => e.cancel();
     // `view` belongs to `key` (the same hand in the same round).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return ev && ev.key === key ? ev.e : null;
+  }, [key, open]);
+  // Two quick taps must not pay twice.
+  const paid = useRef<string | null>(null);
+  const ask = () => {
+    if (!key || open || paid.current === key || !gate?.spend()) return;
+    paid.current = key;
+    setAsked(key);
+  };
+  const state: TrainerState = !key ? null : open ? (ev?.key === key ? ev.e : null) : gate!.left > 0 ? "ask" : "locked";
+  return { state, ask };
 }
 
 function Bar({ label, value, best }: { label: string; value: number; best: boolean }) {
   return (
     <View style={s.barRow}>
-      <Text style={[s.barLabel, best && { color: P.text, fontWeight: "800" }]}>{label}</Text>
+      <Text style={[s.barLabel, best && { color: P.text, fontWeight: "800" }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Text>
       <View style={s.track}>
         <View style={[s.fill, { width: `${Math.round(value * 100)}%`, backgroundColor: best ? P.accent : P.feltMuted }]} />
       </View>
-      <Text style={[s.barValue, best && { color: P.text }]}>{pct(value)}</Text>
+      <Text style={[s.barValue, best && { color: P.text }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{pct(value)}</Text>
     </View>
   );
 }
 
-export function TrainerPanel({ evaluation, onMore }: { evaluation: Evaluation | "locked" | null; /** Locked: more hints (Oczko Pro). */ onMore?: () => void }) {
+export function TrainerPanel({
+  evaluation,
+  left = 0,
+  onAsk,
+  onMore,
+}: {
+  evaluation: TrainerState;
+  /** Hints left today ("ask"). */
+  left?: number;
+  onAsk?: () => void;
+  /** Locked: more hints (Oczko Pro). */
+  onMore?: () => void;
+}) {
   const str = useStrings();
   const t = str.table.trainer;
+  if (evaluation === "ask")
+    return (
+      <Pressable style={[s.panel, s.ask]} onPress={onAsk} accessibilityRole="button" accessibilityLabel={`${t.ask}. ${t.askLeft(left)}`} testID="trainer-ask">
+        <Text style={s.title}>{t.askLeft(left)}</Text>
+        <Text style={s.askText}>{t.ask}</Text>
+      </Pressable>
+    );
   if (evaluation === "locked")
     return (
       <Pressable style={s.panel} onPress={onMore} accessibilityRole="button" accessibilityLabel={t.lockedLabel}>
@@ -101,13 +131,15 @@ export function TrainerPanel({ evaluation, onMore }: { evaluation: Evaluation | 
 }
 
 const s = StyleSheet.create({
-  panel: { backgroundColor: "rgba(8,20,16,0.78)", borderColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9, gap: 5 },
+  panel: { backgroundColor: "rgba(8,20,16,0.78)", borderColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7, gap: 4 },
+  ask: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 44 },
+  askText: { color: P.accent, fontSize: 13, fontWeight: "800" },
   head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   title: { color: P.feltText, fontSize: 12, fontWeight: "800" },
   bust: { color: P.feltText, fontSize: 11.5 },
   barRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  barLabel: { width: 66, color: P.feltText, fontSize: 12 },
+  barLabel: { width: 84, color: P.feltText, fontSize: 12 },
   track: { flex: 1, height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.12)", overflow: "hidden" },
   fill: { height: 6, borderRadius: 3 },
-  barValue: { width: 36, textAlign: "right", color: P.feltText, fontSize: 12, fontWeight: "700" },
+  barValue: { width: 44, textAlign: "right", color: P.feltText, fontSize: 12, fontWeight: "700" },
 });

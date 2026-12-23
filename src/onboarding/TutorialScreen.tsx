@@ -50,7 +50,6 @@ export function TutorialScreen({
       kv={kv}
       onExit={onExit}
       onNewGame={onPlay}
-      onRules={onExit}
       allowed={expected ? [expected] : []}
       coach={coachText(snap, str)}
       recommend={expected}

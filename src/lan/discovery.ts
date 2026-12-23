@@ -61,15 +61,19 @@ export function advertise(name: string, port: number, ad: TableAd): { update: (a
   const zc = new Zeroconf();
   let published: string | null = null;
   let stopped = false;
+  let latest = ad;
+  const send = () => published && void zc.updateService(published, { txt: adToTxt(latest) }).catch(() => {});
   zc.publishService({ type: SERVICE_TYPE, protocol: "tcp", name, port, txt: adToTxt(ad) })
     .then((s) => {
       published = s.name;
       if (stopped) void zc.unpublishService(s.name).catch(() => {});
+      else if (latest !== ad) send(); // changed while it was being announced
     })
     .catch(() => {});
   return {
     update: (next) => {
-      if (published && !stopped) void zc.updateService(published, { txt: adToTxt(next) }).catch(() => {});
+      latest = next;
+      if (!stopped) send();
     },
     stop: () => {
       stopped = true;

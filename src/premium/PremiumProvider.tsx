@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { StyleSheet, View } from "react-native";
 
 import { readJSON, writeJSON, type KV } from "../storage/kv";
+import { covered } from "../ui/a11y";
 import { adMobAds, noAds, type AdsApi } from "./ads";
 import { isFreeLook } from "./looks";
 import { PaywallScreen } from "./PaywallScreen";
@@ -219,7 +220,9 @@ export function PremiumProvider({
 
   return (
     <PremiumContext.Provider value={value}>
-      {children}
+      <View style={{ flex: 1 }} {...covered(paywall !== null || redeeming)}>
+        {children}
+      </View>
       {paywall && (
         <View style={StyleSheet.absoluteFill}>
           <PaywallScreen reason={paywall} onClose={() => setPaywall(null)} />

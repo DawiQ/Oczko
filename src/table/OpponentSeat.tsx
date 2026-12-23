@@ -10,7 +10,7 @@ import { CardBack, CardFace } from "../ui/cards";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
 import { Portrait } from "../ui/Portrait";
-import { PORTRAIT_SIZE, type SeatSize } from "./layout";
+import { cardMargin, PORTRAIT_SIZE, type SeatSize } from "./layout";
 import { statusLabel } from "./texts";
 
 /** A card that flips into view (scaleX 0 → 1) when it appears. */
@@ -78,45 +78,47 @@ export function seatA11y(seat: SeatInfo, s: Strings = pl): string {
   return parts.join(", ");
 }
 
-export function OpponentSeat({ seat, size, reduceMotion }: { seat: SeatInfo; size: SeatSize; reduceMotion: boolean }) {
+export function OpponentSeat({ seat, size, width, reduceMotion }: { seat: SeatInfo; size: SeatSize; /** px */ width: number; reduceMotion: boolean }) {
   const str = useStrings();
   const p = PORTRAIT_SIZE[size];
   const status = statusLabel(seat, str);
   const shown = seat.hand;
+  const faceMargin = cardMargin(shown?.length ?? 0, 30, width, size === "sm" ? 18 : 14);
+  const backMargin = cardMargin(seat.cards, 22, width, 13);
   return (
-    <View style={[s.seat, { width: p + 56 }, seat.status === "bust" && s.dim]} accessible accessibilityLabel={seatA11y(seat, str)}>
+    <View style={[s.seat, { width }, size === "sm" && s.seatSm, seat.status === "bust" && s.dim]} accessible accessibilityLabel={seatA11y(seat, str)}>
       <View>
         <Portrait name={seat.name} persona={seat.persona} size={p} color={seat.color} ring={seat.color} />
         <View style={[s.score, { borderColor: seat.color }]}>
           <ScorePop value={seat.score} reduceMotion={reduceMotion}>
-            <Text style={s.scoreText}>{seat.score}</Text>
+            <Text style={s.scoreText} maxFontSizeMultiplier={1.2}>{seat.score}</Text>
           </ScorePop>
         </View>
         {seat.isBank && (
           <View style={s.bank}>
-            <Text style={s.bankText}>{str.table.seat.bankMark}</Text>
+            <Text style={s.bankText} maxFontSizeMultiplier={1.2}>{str.table.seat.bankMark}</Text>
           </View>
         )}
         {seat.isDealer && !seat.isBank && (
           <View style={s.dealer}>
-            <Text style={s.dealerText}>{str.table.seat.dealerMark}</Text>
+            <Text style={s.dealerText} allowFontScaling={false}>{str.table.seat.dealerMark}</Text>
           </View>
         )}
       </View>
-      <Text style={[s.name, size === "sm" && s.nameSm]} numberOfLines={1}>
+      <Text style={[s.name, size === "sm" && s.nameSm]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {seat.name}
       </Text>
       <View style={s.cards}>
         {shown
           ? shown.map((c, i) => (
-              <View key={c} style={{ marginLeft: i ? (size === "sm" ? -18 : -14) : 0 }}>
+              <View key={c} style={{ marginLeft: i ? faceMargin : 0 }}>
                 <FlipIn delay={i * 60} reduceMotion={reduceMotion}>
                   <CardFace card={c} size="sm" />
                 </FlipIn>
               </View>
             ))
           : Array.from({ length: seat.cards }, (_, i) => (
-              <View key={i} style={{ marginLeft: i ? -13 : 0 }}>
+              <View key={i} style={{ marginLeft: i ? backMargin : 0 }}>
                 <FlipIn reduceMotion={reduceMotion}>
                   <CardBack size="xs" />
                 </FlipIn>
@@ -130,7 +132,7 @@ export function OpponentSeat({ seat, size, reduceMotion }: { seat: SeatInfo; siz
       )}
       {status && (
         <View style={[s.pill, pillStyle(seat)]}>
-          <Text style={[s.pillText, pillText(seat)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{status}</Text>
+          <Text style={[s.pillText, pillText(seat)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3}>{status}</Text>
         </View>
       )}
     </View>
@@ -153,6 +155,7 @@ function pillText(seat: SeatInfo) {
 
 const s = StyleSheet.create({
   seat: { alignItems: "center", gap: 3 },
+  seatSm: { gap: 2 },
   dim: { opacity: 0.75 },
   score: {
     position: "absolute",
@@ -172,7 +175,7 @@ const s = StyleSheet.create({
   bankText: { color: P.onAccent, fontSize: 9, fontWeight: "800", letterSpacing: 0.4 },
   dealer: { position: "absolute", left: -8, top: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: "#F3EEE2", alignItems: "center", justifyContent: "center", elevation: 3 },
   dealerText: { color: P.black, fontFamily: DISPLAY, fontSize: 11 },
-  name: { color: P.feltText, fontSize: 12, fontWeight: "700", maxWidth: 100 },
+  name: { color: P.feltText, fontSize: 12, fontWeight: "700", maxWidth: "100%" },
   nameSm: { fontSize: 10.5 },
   cards: { flexDirection: "row", minHeight: 32, alignItems: "center" },
   total: { color: P.text, fontFamily: DISPLAY, fontSize: 13, maxWidth: 100 },

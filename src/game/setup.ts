@@ -2,6 +2,7 @@
 // history, Wi‑Fi).
 import { pl, type Strings } from "../i18n/pl";
 import { personaById, PERSONAS, seatNames, type PersonaId } from "../ai/personas";
+import type { MatchState } from "../engine/match";
 import { splitmix32 } from "../engine/rng";
 import { MAX_SEATS, MIN_SEATS, validateRules, type Rules } from "../engine/rules";
 
@@ -11,7 +12,7 @@ export type SeatSetup =
   /** A person on another phone (Wi‑Fi host): moves come from outside. */
   | { kind: "remote"; name: string };
 
-/** match: to the target; single: one round (plus extra rounds on a tie);
+/** match: to the target; single: exactly one round (a tie at the top is a draw);
  *  training: a match with the trainer, "this round again", no statistics. */
 export type GameMode = "match" | "single" | "training";
 
@@ -24,6 +25,10 @@ export interface GameSetup {
   /** The first dealer (and first bank). */
   first: number;
 }
+
+/** Is the match over? With a winner — or, for "1 runda", after its only round
+ *  (nobody alone at the top: a draw, `winner` stays null). */
+export const matchIsOver = (setup: GameSetup, m: MatchState): boolean => m.winner !== null || (setup.mode === "single" && m.round.result !== null);
 
 /** A local table: you at seat 0, then the bots (names in the language of `s`). */
 export function makeSetup(rules: Rules, bots: readonly PersonaId[], mode: GameMode, seed: number, s: Strings = pl): GameSetup {

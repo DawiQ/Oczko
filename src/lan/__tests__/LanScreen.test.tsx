@@ -1,6 +1,6 @@
 // The Wi‑Fi screens on an in-memory network: one phone hosts (a bot and a
 // friend at the table), another joins by code; both reach the table.
-import { Animated, Text, TextInput } from "react-native";
+import { Animated, BackHandler, Text, TextInput } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 
 import { threshold } from "../../ai/policies";
@@ -16,6 +16,13 @@ jest.setTimeout(60000);
 const instant = () =>
   ({ start: (cb?: (r: { finished: boolean }) => void) => cb?.({ finished: true }), stop() {}, reset() {} }) as unknown as Animated.CompositeAnimation;
 Object.assign(Animated, { timing: instant, spring: instant, loop: instant, parallel: instant });
+
+// Android "back": the handlers registered, newest first.
+const backHandlers: (() => boolean)[] = [];
+jest.spyOn(BackHandler, "addEventListener").mockImplementation((_e, h) => {
+  backHandlers.unshift(h as () => boolean);
+  return { remove: () => backHandlers.splice(backHandlers.indexOf(h as () => boolean), 1) };
+});
 
 const textOf = (r: ReactTestRenderer) =>
   r.root
@@ -90,6 +97,22 @@ describe("Wi‑Fi screens", () => {
     expect(textOf(guest)).toMatch(/Runda 1/);
     // The guest's table has no trainer and no "Pokaż wynik" for others' rounds.
     expect(textOf(guest)).not.toContain("Trener");
+    // The rules open over the table; the game goes on behind them.
+    await press(guest, "Menu");
+    await press(guest, "Zasady");
+    expect(textOf(guest)).toContain("Wartości kart");
+    expect(textOf(guest)).not.toContain("Pokaż na przykładzie");
+    await press(guest, "Wróć");
+    expect(textOf(guest)).not.toContain("Wartości kart");
+    expect(textOf(guest)).toMatch(/Runda 1/);
+    // Android back closes the rules, not the table (also after the screen drew again).
+    await press(host, "Menu");
+    await press(host, "Zasady");
+    await act(async () => void backHandlers.find((h) => h()));
+    await settle();
+    expect(textOf(host)).not.toContain("Wartości kart");
+    expect(textOf(host)).not.toContain("Zamknąć stół?");
+    expect(textOf(host)).toMatch(/Runda 1/);
     act(() => {
       guest.unmount();
       host.unmount();

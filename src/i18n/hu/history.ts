@@ -23,12 +23,14 @@ export const history: typeof pl.history = {
     shareTitle: "Oczko — előzmények",
     export: "Exportálás",
     exportLabel: "Előzmények exportálása (JSON)",
+    exportFailed: "Nem sikerült megosztani az előzményeket.",
     empty: "Itt jelennek meg a lejátszott partik — lépésről lépésre visszajátszással.",
     /** The locked records (Oczko Pro). Hungarian numbers take the singular. */
     more: (n: number) => `Még ${n} parti az Oczko Pro csomagban`,
     moreLabel: (n: number) => `Még ${n} az Oczko Pro csomagban`,
     /** A record's row. */
-    aborted: "Megszakított parti",
+    /** "1 runda" with nobody alone at the top. */
+    draw: "Döntetlen",
     mine: "Tiéd a parti",
     wins: (name: string) => `${name} nyert`,
     family: "Családi játék",

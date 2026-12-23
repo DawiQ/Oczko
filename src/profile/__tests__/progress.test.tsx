@@ -7,7 +7,7 @@ import { DEFAULT_RULES, PRESETS, type Rules } from "../../engine/rules";
 import { stockFor } from "../../engine/testUtils";
 import { emptyStats, recordRound, type Stats } from "../../storage/stats";
 import { DialogProvider } from "../../ui/Dialog";
-import { BADGES, badgesShownBy, earnedBadges, RANKS, rankOf, ratios, roundBadges, STREAK_BADGE, VETERAN_BADGE, XP, xpOf } from "../progress";
+import { BADGES, earnedBadges, newBadges, RANKS, rankOf, ratios, roundBadges, STREAK_BADGE, VETERAN_BADGE, XP, xpOf } from "../progress";
 import { ProfileScreen } from "../ProfileScreen";
 import { suggestNext } from "../suggest";
 
@@ -54,9 +54,16 @@ describe("badges from a round (seat 0 is me; dealer 1 → I move first)", () => 
     expect(roundBadges(m, 1)).not.toContain("ironBank");
   });
 
-  it("shown at the table include the counters' badges", () => {
+  it("are announced once, the counters' ones too (Seria, Weteran)", () => {
     const m = round(fam, ["10♥", "9♣"], "7♥ 4♥", ["hit", "hit", "stand", "stand"], 1);
-    expect(badgesShownBy(m, 0).sort()).toEqual(["edge", "exact21"]);
+    const before = emptyStats();
+    const after = recordRound(before, m, 0);
+    expect(newBadges(before, after).sort()).toEqual(["edge", "exact21"]);
+    expect(newBadges(after, recordRound(after, m, 0))).toEqual([]);
+    const s = { ...after, streak: STREAK_BADGE - 1, bestStreak: STREAK_BADGE - 1 };
+    expect(newBadges(s, recordRound(s, m, 0))).toEqual(["streak"]);
+    const w = { ...after, matches: VETERAN_BADGE - 1 };
+    expect(newBadges(w, { ...w, matches: VETERAN_BADGE })).toEqual(["veteran"]);
   });
 
   it("are stored once in the statistics", () => {

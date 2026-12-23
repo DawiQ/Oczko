@@ -25,12 +25,14 @@ export const history: typeof pl.history = {
     shareTitle: "Oczko — odigrane partije",
     export: "Izvoz",
     exportLabel: "Izvezi odigrane partije (JSON)",
+    exportFailed: "Dijeljenje odigranih partija nije uspjelo.",
     empty: "Ovdje će se pojaviti odigrane partije — sa snimkom potez po potez.",
     /** The locked records (Oczko Pro). */
     more: (n: number) => `Još ${n} ${form(n, "partija", "partije", "partija")} u Oczko Pro`,
     moreLabel: (n: number) => `Još ${n} u Oczko Pro`,
     /** A record's row. */
-    aborted: "Prekinuta partija",
+    /** "1 runda" with nobody alone at the top. */
+    draw: "Neriješeno",
     mine: "Partija je tvoja",
     wins: (name: string) => `Partiju osvaja ${name}`,
     family: "Svi protiv svih",

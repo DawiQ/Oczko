@@ -37,7 +37,8 @@
       "versionCode": 6,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#123D30"
+        "backgroundImage": "./assets/adaptive-icon-bg.png",
+        "backgroundColor": "#E8925A"
       },
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -91,7 +92,8 @@
       "./plugins/withReleaseSigning",
       "./plugins/withOptionalFeatures",
       "./plugins/withNoMinify",
-      "expo-localization"
+      "expo-localization",
+      "expo-status-bar"
     ],
     "extra": {
       "monetization": {

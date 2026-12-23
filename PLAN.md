@@ -34,6 +34,8 @@ Makiety zaakceptowane przez właściciela (akcent Miedź) — obowiązują w Eta
 | Rotacja banku | co rundę |
 | Fura | ogłaszana od razu, karty odkryte |
 | Partia | do 10 punktów; wygrywa jedyny lider z wynikiem ≥ celu po pełnej rundzie |
+| „1 runda” | dokładnie jedna runda; remis na szczycie = remis (bez dogrywki) |
+| Limit dużego stołu bez Pro | jeden stół dziennie; rewanż przy tym samym stole go nie zużywa |
 | Rewanż | ci sami rywale, **nowe karty**; te same karty tylko w Treningu, bez punktów i statystyk (§6) |
 | Trener w grze Wi‑Fi | wyłączony dla wszystkich |
 | Limity graczy wg talii | 24 → 2–5, 32 → 2–7, 52 → 2–8 (zmierzone: `docs/STATS.md`) |
@@ -428,7 +430,7 @@ aktualizacja README. Przed Etapami 5, 6 i 10 — makieta (HTML) do akceptacji
 - Trener wg §5.3 (włączany w ustawieniach lub w trybie „Trening”).
 - `HistoryRecord { v, engineVersion, seedBase, rules, seats, rounds: { decisions }[], result, summary, date }`
   — jeden rekord = jedna partia (pojedyncza runda = partia z jedną rundą);
-  przechowywane ostatnie 50 (`oczko.history.v1`), bez Pro widoczne 10.
+  przechowywane ostatnie 50 (`oczko.history.v1`, od audytu `v2` ze spakowanymi decyzjami), bez Pro widoczne 10.
 - Powtórka ruch po ruchu (suwak, autoodtwarzanie) z odsłoniętymi kartami.
 - Analiza decyzji gracza ewaluatorem: najlepsza / dobra / ryzykowna / błąd
   (progi różnicy szans w `analysis.ts`, czyste funkcje + testy).
@@ -634,7 +636,7 @@ talia 40 kart), talie z kolorami niemieckimi/węgierskimi (wygląd, nie reguły)
 ## 8. Trwałe dane (klucze)
 
 `oczko.save.v1`, `oczko.stats.v1`, `oczko.settings.v1` (od Etapu 12: `v2` z polem `lang`), `oczko.rules.v1`
-(reguły domowe z onboardingu), `oczko.newgame.v1`, `oczko.history.v1`,
+(reguły domowe z onboardingu), `oczko.newgame.v1`, `oczko.history.v2`,
 `oczko.onboarding.v1`, `oczko.hints.v1`, `oczko.premium.v1`, `oczko.pro.v1`,
 `oczko.looks.v1`, `oczko.lanStats.v1`.
 Każdy typ z funkcją `looksLike…`; zły JSON → `null`, nigdy wyjątek.

@@ -2,17 +2,22 @@
 // whole match; nobody ever gets another seat's face-down cards; a guest drops
 // out (a bot plays for them) and comes back; the result equals a local replay
 // of the same decisions.
+import Zeroconf from "react-native-zeroconf";
+
 import { threshold } from "../../ai/policies";
+import { withPreset } from "../../engine/presets";
 import { DEFAULT_RULES, PRESETS, type Rules } from "../../engine/rules";
 import { ENGINE_VERSION } from "../../engine/version";
+import { GameController } from "../../game/GameController";
 import { INSTANT } from "../../game/pace";
+import type { GameSetup } from "../../game/setup";
 import type { GameSnapshot } from "../../game/TableGame";
 import { replayMatches, type HistoryRecord } from "../../history/record";
 import { parseJoinLink, parseTableCode, joinLink, tableCode } from "../code";
-import { adToTxt, txtToAd } from "../discovery";
+import { adToTxt, advertise, txtToAd } from "../discovery";
 import { LanGuest } from "../guest";
 import { LanHost } from "../host";
-import { cleanName, encode, LineReader, parseGuestMsg, parseHostMsg, PROTOCOL_VERSION } from "../protocol";
+import { cleanName, encode, FREE_LAN_SEATS, LineReader, parseGuestMsg, parseHostMsg, PROTOCOL_VERSION } from "../protocol";
 import { Utf8Stream } from "../utf8";
 import { MemoryNet } from "../transport";
 
@@ -260,6 +265,112 @@ describe("Wi‑Fi table — edges", () => {
     await wait(80);
     expect(closed).toBe(true);
     host.close();
+  });
+});
+
+describe("seats and the deck", () => {
+  it.each([
+    [24, 5],
+    [32, 7],
+    [36, 8],
+    [52, 8],
+  ] as const)("a deck of %i: at most %i seats, and the deal works", async (deck, max) => {
+    const host = makeHost(new MemoryNet(), { ...DEFAULT_RULES, deck });
+    await host.open();
+    expect(host.state.maxSeats).toBe(max);
+    for (let i = 0; i < 10; i++) host.addSeat();
+    expect(host.state.slots).toHaveLength(max);
+    for (let i = 1; i < max; i++) host.setBot(i, "ola");
+    expect(host.start()).toBe(true);
+    expect(host.controller!.getSnapshot().seats).toHaveLength(max);
+    host.close();
+  });
+
+  it("without Oczko Pro four seats, whatever the deck", async () => {
+    const host = makeHost(new MemoryNet(), DEFAULT_RULES, { maxSeats: FREE_LAN_SEATS });
+    expect(host.state.maxSeats).toBe(4);
+  });
+});
+
+describe("a guest checks what the host sends", () => {
+  const lan = { presence: ["online", "here"], reaction: null, moveDeadline: null };
+  const parse = (snap: unknown) => parseHostMsg(JSON.stringify({ t: "state", snap, lan }));
+
+  async function snaps(rules: Rules): Promise<GameSnapshot[]> {
+    const setup: GameSetup = { v: 1, rules, seats: [{ kind: "human", name: "A" }, { kind: "remote", name: "B" }], seed: 3, mode: "match", first: 0 };
+    const g = new GameController(setup, { sleep: () => Promise.resolve(), pace: INSTANT });
+    const out: GameSnapshot[] = [];
+    g.subscribe(() => out.push(g.snapshotFor(1)));
+    for (let i = 0; i < 500; i++) {
+      await g.idle();
+      const s = g.getSnapshot();
+      if (s.phase === "matchEnd") break;
+      if (s.phase === "roundEnd") g.nextRound();
+      else {
+        const turn = g.saved().match.round.turn!;
+        g.act(turn, s.view.legal.length === 1 ? s.view.legal[0] : g.snapshotFor(turn).view.myValue.total < 16 ? "hit" : "stand");
+      }
+    }
+    g.dispose();
+    return out;
+  }
+
+  it.each([
+    ["family", { ...DEFAULT_RULES, target: 3 }],
+    ["bank", { ...PRESETS.bank, target: 3 }],
+    ["pontoon", { ...withPreset(DEFAULT_RULES, "pontoon"), target: 3 }],
+  ] as const)("takes every snapshot of a real %s match", async (_n, rules) => {
+    const all = await snaps(rules);
+    expect(new Set(all.map((s) => s.phase)).size).toBeGreaterThanOrEqual(5);
+    for (const s of all) expect(parse(s)).not.toBeNull();
+  });
+
+  it("refuses anything the table could not draw", async () => {
+    const all = await snaps({ ...DEFAULT_RULES, target: 2 });
+    const s = all.find((x) => x.phase === "myTurn")!;
+    const end = all.find((x) => x.phase === "roundEnd" || x.phase === "matchEnd")!;
+    const bad: unknown[] = [
+      { ...s, me: 99 },
+      { ...s, me: -1 },
+      { ...s, winner: 5 },
+      { ...s, lastEvents: [null] },
+      { ...s, lastEvents: [{ id: 1, event: { t: "persian", seat: 9 } }] },
+      { ...s, lastEvents: [{ id: 1, event: { t: "result", result: {} } }] },
+      { ...s, view: { ...s.view, others: [null] } },
+      { ...s, view: { ...s.view, turn: 7 } },
+      { ...s, view: { ...s.view, bank: 0 } },
+      { ...s, view: { ...s.view, myValue: {} } },
+      { ...s, seats: [s.seats[1], s.seats[0]] },
+      { ...s, seats: s.seats.map((x) => ({ ...x, cards: 1e9 })) },
+      { ...s, seats: s.seats.map((x) => ({ ...x, persona: "nobody" })) },
+      { ...s, scores: ["1", 2] },
+      { ...end, result: null },
+      { ...end, result: { ...end.result, values: [] } },
+    ];
+    bad.forEach((x, i) => expect([i, parse(x)]).toEqual([i, null]));
+  });
+});
+
+describe("the table on the network", () => {
+  it("sends changed facts, also those changed while it was being announced", async () => {
+    let done = (_: { name: string }) => {};
+    const publish = jest.spyOn(Zeroconf.prototype, "publishService").mockImplementation(() => new Promise((r) => (done = r as never)));
+    const updated = jest.spyOn(Zeroconf.prototype, "updateService").mockResolvedValue({} as never);
+    const ad = { open: 1, seats: 2, playing: false, mode: "family" as const, target: 10 };
+    const t = advertise("Stół", 47676, ad);
+    t.update({ ...ad, mode: "bank" });
+    expect(updated).not.toHaveBeenCalled();
+    done({ name: "Stół (2)" });
+    await flush();
+    expect(updated).toHaveBeenLastCalledWith("Stół (2)", { txt: adToTxt({ ...ad, mode: "bank" }) });
+    t.update({ ...ad, target: 5 });
+    expect(updated).toHaveBeenLastCalledWith("Stół (2)", { txt: adToTxt({ ...ad, target: 5 }) });
+    expect(publish).toHaveBeenCalledTimes(1);
+    t.stop();
+    t.update(ad);
+    expect(updated).toHaveBeenCalledTimes(2);
+    publish.mockRestore();
+    updated.mockRestore();
   });
 });
 

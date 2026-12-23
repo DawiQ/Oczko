@@ -95,7 +95,7 @@ export const table: typeof pl.table = {
     firstTurn: "A „Kérek” egy lapot ad, az „Elég” befejezi a lépésedet. A pontot az kapja, aki a legközelebb van a 21-hez.",
     first21: "Megvan a 21 — ennél jobb nem lehet. Mondd azt: „Elég”.",
     firstBust: "Túl sok: 21 fölött a kéz veszít. 17-től felfelé minden lap komoly kockázat.",
-    bank: "Játék bankárral: mindenki csak a bank ellen játszik, a bank lép utoljára, és döntetlennél nyer.",
+    bank: "Játék bankárral: mindenki csak a bank ellen játszik, és a bank lép utoljára.",
     persian: "Két ász: mindent üt.",
   } as Record<HintId, string>,
   hintOk: "OK",
@@ -178,6 +178,9 @@ export const table: typeof pl.table = {
     lockedLabel: "A mai tanácsok elfogytak. Továbbiak az Oczko Pro csomaggal",
     lockedTitle: "Edző · a mai tanácsok elfogytak",
     lockedMore: "Továbbiak: Oczko Pro, vagy reklám a beállításokban (körön kívül).",
+    /** Without Oczko Pro a hint is asked for (one of the day's). */
+    ask: "Tanácsot kérek",
+    askLeft: (left: number) => `Edző · ma még ${left}`,
     computingLabel: "Az edző számolja az esélyeket",
     computing: "Edző · számolom az esélyeket…",
     label: (bust: string, stand: string, hit: string, hitBest: boolean) =>

@@ -24,12 +24,14 @@ export const history: typeof pl.history = {
     shareTitle: "Oczko — история",
     export: "Экспорт",
     exportLabel: "Экспортировать историю (JSON)",
+    exportFailed: "Не удалось поделиться историей.",
     empty: "Здесь появятся сыгранные партии — с повтором ход за ходом.",
     /** The locked records (Oczko Pro). */
     more: (n: number) => `Ещё ${count(n, "партия", "партии", "партий")} в Oczko Pro`,
     moreLabel: (n: number) => `Ещё ${n} в Oczko Pro`,
     /** A record's row. */
-    aborted: "Партия прервана",
+    /** "1 runda" with nobody alone at the top. */
+    draw: "Ничья",
     mine: "Партия твоя",
     wins: (name: string) => `Выигрывает ${name}`,
     family: "Семейная игра",

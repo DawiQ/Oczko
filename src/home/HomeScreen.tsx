@@ -134,13 +134,13 @@ export function HomeScreen({
         <Button3D tone="dark" height={48} onPress={onFriends} style={{ flex: 1 }} accessibilityLabel={str.home.friendsA11y}>
           <View style={s.btnInner}>
             <Image source={ART.iconWifi} style={s.btnIcon} />
-            <Text style={s.btnText}>{str.home.friends}</Text>
+            <Text style={s.btnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{str.home.friends}</Text>
           </View>
         </Button3D>
         <Button3D tone="dark" height={48} onPress={onTraining} style={{ flex: 1 }} accessibilityLabel={str.home.training}>
           <View style={s.btnInner}>
             <Image source={ART.iconTarget} style={s.btnIcon} />
-            <Text style={s.btnText}>{str.home.training}</Text>
+            <Text style={s.btnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{str.home.training}</Text>
           </View>
         </Button3D>
       </View>
@@ -162,9 +162,9 @@ const s = StyleSheet.create({
   iconBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: P.surface, borderWidth: 1, borderColor: P.line, alignItems: "center", justifyContent: "center" },
   iconBtnImage: { width: 20, height: 20, tintColor: P.textSoft },
   pair: { flexDirection: "row", gap: 10 },
-  btnInner: { flexDirection: "row", alignItems: "center", gap: 8 },
+  btnInner: { maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 8 },
   btnIcon: { width: 18, height: 18, tintColor: P.text },
-  btnText: { color: P.text, fontFamily: DISPLAY, fontSize: 15 },
+  btnText: { flexShrink: 1, color: P.text, fontFamily: DISPLAY, fontSize: 15 },
   card: { backgroundColor: P.surface, borderWidth: 1, borderRadius: 18, padding: 14, gap: 8 },
   resumeHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   resumeBadge: { color: P.muted, fontSize: 11, fontWeight: "700", backgroundColor: "rgba(255,255,255,0.07)", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, overflow: "hidden" },

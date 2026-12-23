@@ -59,10 +59,10 @@ export function CardFace({
     >
       {/* Corner index (rank + suit): the only part visible when cards overlap. */}
       <View style={[s.index, size === "sm" && s.indexSm]}>
-        <Text style={[s.rank, rankLine(rankLabel(card, str), Math.round(d.rank * scale)), { color }, font]}>{rankLabel(card, str)}</Text>
-        <Text style={[s.indexSuit, { color, fontSize: Math.round(d.rank * 0.8), lineHeight: Math.round(d.rank * 0.9) }]}>{suit}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={[s.rank, rankLine(rankLabel(card, str), Math.round(d.rank * scale)), { color }, font]}>{rankLabel(card, str)}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={[s.indexSuit, { color, fontSize: Math.round(d.rank * 0.8), lineHeight: Math.round(d.rank * 0.9) }]}>{suit}</Text>
       </View>
-      {d.suit > 0 && <Text style={[s.suit, { color, fontSize: d.suit }]}>{suit}</Text>}
+      {d.suit > 0 && <Text maxFontSizeMultiplier={1.3} style={[s.suit, { color, fontSize: d.suit }]}>{suit}</Text>}
     </View>
   );
 }

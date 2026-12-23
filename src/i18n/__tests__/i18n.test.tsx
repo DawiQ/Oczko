@@ -1,12 +1,14 @@
 // The dictionaries and the choice of language.
+import fs from "fs";
+import path from "path";
+
 import { Animated, Text } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 
 import { DEFAULT_RULES } from "../../engine/rules";
 import { SettingsSheet } from "../../home/SettingsSheet";
 import { DEFAULT_SETTINGS } from "../../storage/settings";
-import { DISPLAY, displayFont } from "../../ui/fonts";
-import { DICTIONARIES, deviceLang, I18nProvider, isCyrillic, isLangSetting, LANG_NAMES, LANGS, pl, resolveLang, useStrings, type Lang, type Strings } from "..";
+import { DICTIONARIES, deviceLang, I18nProvider, isLangSetting, LANG_NAMES, LANGS, pl, resolveLang, useStrings, type Lang, type Strings } from "..";
 
 /** Every leaf of a dictionary: "path" → "string" | "function/arity" | "array/len" | "object". */
 function shape(x: unknown, prefix = ""): Record<string, string> {
@@ -69,15 +71,6 @@ describe("language choice", () => {
 
   it("serves Bosnian, Croatian, Serbian and Montenegrin phones with one Latin version", () => {
     for (const code of ["bs", "hr", "sr", "cnr"]) expect(deviceLang([{ languageCode: code }])).toBe("sh");
-  });
-
-  it("gives Cyrillic languages their own display font", () => {
-    expect(isCyrillic("uk")).toBe(true);
-    expect(isCyrillic("ru")).toBe(true);
-    expect(LANGS.filter(isCyrillic)).toEqual(["uk", "ru"]);
-    // (Font files are stubs in Jest; the choice is by script.)
-    expect(Object.keys(displayFont(true))).toEqual([DISPLAY]);
-    expect(Object.keys(displayFont(false))).toEqual([DISPLAY]);
   });
 
   it("falls back to English, or the first language without it", () => {
@@ -147,5 +140,36 @@ describe("settings: language row", () => {
     act(() => byLabel("Polski").props.onPress());
     expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_SETTINGS, lang: "pl" });
     act(() => r.unmount());
+  });
+});
+
+/** Characters a TrueType file can draw (its cmap, format 4). */
+function drawable(file: string): Set<number> {
+  const f = fs.readFileSync(file);
+  const tables = Array.from({ length: f.readUInt16BE(4) }, (_, i) => 12 + i * 16);
+  const cmap = f.readUInt32BE(tables.find((o) => f.toString("latin1", o, o + 4) === "cmap")! + 8);
+  const out = new Set<number>();
+  for (let i = 0; i < f.readUInt16BE(cmap + 2); i++) {
+    const t = cmap + f.readUInt32BE(cmap + 4 + i * 8 + 4);
+    if (f.readUInt16BE(t) !== 4) continue;
+    const n = f.readUInt16BE(t + 6) / 2;
+    for (let k = 0; k < n; k++) {
+      const end = f.readUInt16BE(t + 14 + k * 2);
+      const start = f.readUInt16BE(t + 16 + (n + k) * 2);
+      for (let c = start; c <= end && c !== 0xffff; c++) out.add(c);
+    }
+  }
+  return out;
+}
+
+describe("the display font", () => {
+  it("draws every letter of every language (one file: no change of font with the language)", () => {
+    const has = drawable(path.join(__dirname, "../../../assets/fonts/OczkoDisplay.ttf"));
+    const letters = (x: unknown): string =>
+      typeof x === "string" ? x : typeof x === "function" ? String(x) : typeof x === "object" && x !== null ? Object.values(x).map(letters).join("") : "";
+    for (const lang of LANGS) {
+      const missing = new Set([...letters(DICTIONARIES[lang])].filter((ch) => /[\p{L}\p{N}]/u.test(ch) && !has.has(ch.codePointAt(0)!)));
+      expect([lang, [...missing]]).toEqual([lang, []]);
+    }
   });
 });

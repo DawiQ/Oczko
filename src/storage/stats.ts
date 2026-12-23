@@ -3,7 +3,7 @@
 import type { MatchState } from "../engine/match";
 import { handValue } from "../engine/score";
 import { roundBadges, type BadgeId } from "../profile/progress";
-import { readJSON, writeJSON, type KV } from "./kv";
+import { readForUpdate, readJSON, updater, writeJSON, type KV } from "./kv";
 
 export const STATS_KEY = "oczko.stats.v1";
 
@@ -99,7 +99,8 @@ export function recordRound(s: Stats, m: MatchState, me: number): Stats {
   };
 }
 
-/** A finished match: who won, against which characters. */
+/** A finished match: who won, against which characters (a draw in "1 runda"
+ *  is nobody's match: only its round counts). */
 export function recordMatch(s: Stats, m: MatchState, me: number, personas: readonly string[]): Stats {
   if (m.winner === null) return s;
   const won = m.winner === me;
@@ -121,14 +122,5 @@ export function recordMatch(s: Stats, m: MatchState, me: number, personas: reado
 export const loadStats = async (kv: KV): Promise<Stats> => (await readJSON(kv, STATS_KEY, looksLikeStats)) ?? emptyStats();
 export const saveStats = (kv: KV, s: Stats) => writeJSON(kv, STATS_KEY, s);
 
-// Read-modify-write in order: two quick updates never lose one another.
-let chain: Promise<unknown> = Promise.resolve();
-export function updateStats(kv: KV, f: (s: Stats) => Stats): Promise<Stats> {
-  const next = chain.then(async () => {
-    const s = f(await loadStats(kv));
-    await saveStats(kv, s);
-    return s;
-  });
-  chain = next.catch(() => {});
-  return next;
-}
+/** Read-modify-write in order (null: the storage could not be read, nothing changed). */
+export const updateStats = updater<Stats>(async (kv) => (await readForUpdate(kv, STATS_KEY, looksLikeStats)) ?? emptyStats(), saveStats);

@@ -120,7 +120,7 @@ export const rules: typeof pl.rules = {
     ],
     houseVariants: "House variants",
     houseVariantsTexts: [
-      "Face card values (J, Q, K), a deck of 52, 32 or 24 cards, the ace as 11 or as 1 or 11, two aces on or off, one or two starting cards, a hand limit, tie and bank rules.",
+      "Face card values (J, Q, K), a deck of 52, 36, 32 or 24 cards, the ace as 11 or as 1 or 11, two aces on or off, one or two starting cards, a hand limit, tie and bank rules.",
       "You can set all of this in “Your house rules” and for each new game.",
     ],
     examples: {

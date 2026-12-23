@@ -17,6 +17,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -61,10 +62,12 @@ export function BottomSheet({
   // By value: callers pass a fresh array each render, and the gesture handler
   // below is rebuilt whenever `snaps` changes.
   const snapKey = snapPoints.join(",");
+  // Never over the status bar: the handle and a strip of the screen stay in reach.
+  const room = useWindowDimensions().height - insets.top - 24;
   const snaps = useMemo(
-    () => snapPoints.map((h) => h + insets.bottom),
+    () => snapPoints.map((h) => Math.min(h + insets.bottom, room)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [snapKey, insets.bottom]
+    [snapKey, insets.bottom, room]
   );
   const [height] = useState(() => new Animated.Value(0)); // visible sheet height
   const current = useRef(0); // height while dragging

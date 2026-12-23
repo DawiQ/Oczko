@@ -175,6 +175,91 @@ describe("TableScreen", () => {
   });
 });
 
+describe("\"Perskie oczko!\" on the table", () => {
+  it("stays for its whole time, whatever moves come meanwhile", async () => {
+    jest.useFakeTimers();
+    try {
+      const all = await snapshotsNow();
+      let snap = all;
+      let notify = () => {};
+      const game = { ...fake(snap), getSnapshot: () => snap, subscribe: (f: () => void) => ((notify = f), () => {}) };
+      let r!: ReactTestRenderer;
+      await act(async () => {
+        r = create(
+          <DialogProvider>
+            <TableScreen game={game} kv={memoryKV()} onExit={jest.fn()} onNewGame={jest.fn()} />
+          </DialogProvider>
+        );
+      });
+      const show = async (lastEvents: GameSnapshot["lastEvents"]) =>
+        act(async () => {
+          snap = { ...snap, lastEvents };
+          notify();
+        });
+      const up = () => textOf(r).includes("dwa asy wygrywają wszystko");
+      await show([{ id: 1000, event: { t: "persian", seat: 1 } }]);
+      expect(up()).toBe(true);
+      for (let i = 1; i <= 4; i++) {
+        await act(async () => void jest.advanceTimersByTime(400));
+        await show([{ id: 1000 + i, event: { t: "stand", seat: 2 } }]);
+        expect(up()).toBe(true);
+      }
+      await act(async () => void jest.advanceTimersByTime(1000));
+      expect(up()).toBe(false);
+      await show([{ id: 1005, event: { t: "stand", seat: 3 } }]);
+      expect(up()).toBe(false); // once
+      act(() => r.unmount());
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+/** A snapshot on my turn, without waiting for a timer. */
+async function snapshotsNow(): Promise<GameSnapshot> {
+  const g = new GameController({ ...makeSetup(DEFAULT_RULES, ["ola", "hela", "marek"], "match", 11), first: 3 }, { sleep: () => Promise.resolve(), pace: INSTANT });
+  await g.idle();
+  return g.getSnapshot();
+}
+
+describe("the two moves", () => {
+  const tones = (r: ReactTestRenderer) => ["hit", "stand"].map((id) => r.root.findAll((n) => n.props.testID === id && "tone" in n.props)[0].props.tone);
+
+  it("look the same until something speaks for one of them", async () => {
+    const snap = await snapshotsNow();
+    expect(snap.phase).toBe("myTurn");
+    expect(tones((await render(snap)).r)).toEqual(["plain", "plain"]);
+    expect(tones((await render(snap, { recommend: "hit" })).r)).toEqual(["accent", "dark"]);
+    const at21 = { ...snap, view: { ...snap.view, myValue: { ...snap.view.myValue, total: 21 } } };
+    expect(tones((await render(at21)).r)).toEqual(["dark", "accent"]);
+  });
+
+  it("one panel at a time: a tip hides the trainer; a forced move has none", async () => {
+    const snap = await snapshotsNow();
+    const trainer = () => <Text>PANEL</Text>;
+    expect(textOf((await render(snap, { trainer })).r)).toContain("PANEL");
+    expect(textOf((await render({ ...snap, view: { ...snap.view, legal: ["hit"] } }, { trainer })).r)).not.toContain("PANEL");
+    let r!: ReactTestRenderer;
+    await act(async () => {
+      r = create(
+        <DialogProvider>
+          <TableScreen game={fake(snap)} kv={memoryKV()} onExit={jest.fn()} onNewGame={jest.fn()} trainer={trainer} />
+        </DialogProvider>
+      );
+    });
+    expect(textOf(r)).toContain("„Dobieram” bierze kartę");
+    expect(textOf(r)).not.toContain("PANEL");
+  });
+
+  it("hides the table from TalkBack under the menu", async () => {
+    const { r } = await render(await snapshotsNow());
+    const hidden = () => r.root.findAll((n) => typeof n.type === "string" && n.props.importantForAccessibility === "no-hide-descendants" && n.findAll((x) => x.props.testID === "hit").length > 0).length;
+    expect(hidden()).toBe(0);
+    await act(async () => button(r, "Menu").props.onPress());
+    expect(hidden()).toBeGreaterThan(0);
+  });
+});
+
 describe("score animation", () => {
   it("shows +N when a score grows", async () => {
     const { ScorePop } = jest.requireActual("../OpponentSeat") as typeof import("../OpponentSeat");

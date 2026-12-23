@@ -121,7 +121,7 @@ export const rules: typeof pl.rules = {
     ],
     houseVariants: "Domáce varianty",
     houseVariantsTexts: [
-      "Hodnoty figúr (J, Q, K), balíček s 52, 32 alebo 24 kartami, eso za 11 alebo za 1 či 11, dve esá áno alebo nie, jedna alebo dve karty na začiatok, limit kariet v ruke, pravidlá remíz a banku.",
+      "Hodnoty figúr (J, Q, K), balíček s 52, 36, 32 alebo 24 kartami, eso za 11 alebo za 1 či 11, dve esá áno alebo nie, jedna alebo dve karty na začiatok, limit kariet v ruke, pravidlá remíz a banku.",
       "Všetko nastavíš v časti „Tvoje domáce pravidlá“ a pri každej novej hre.",
     ],
     examples: {

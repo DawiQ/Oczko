@@ -3,6 +3,7 @@
 // code or by QR), then the same table screen as against the computer. The
 // trainer is off at a Wi‑Fi table.
 import * as Network from "expo-network";
+import { useKeepAwake } from "expo-keep-awake";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -17,7 +18,7 @@ import { summaryLine } from "../newgame/rulesText";
 import type { LookChoice } from "../premium/looks";
 import { LookOverride } from "../premium/LooksProvider";
 import type { KV } from "../storage/kv";
-import { addLanRound, loadLanStats, saveLanStats, type LanStats } from "../storage/lan";
+import { addLanRound, loadLanStats, updateLanStats, type LanStats } from "../storage/lan";
 import { TableScreen } from "../table/TableScreen";
 import { Button3D } from "../ui/Button3D";
 import { Label, Segmented } from "../ui/controls";
@@ -27,7 +28,7 @@ import { Header } from "../ui/Header";
 import { P } from "../ui/palette";
 import { Portrait } from "../ui/Portrait";
 import { joinLink, parseJoinLink, parseTableCode, tableCode } from "./code";
-import { advertise, useTables, type FoundTable } from "./discovery";
+import { advertise, useTables, type FoundTable, type TableAd } from "./discovery";
 import { LanGuest } from "./guest";
 import { LanHost } from "./host";
 import { cleanName, FREE_LAN_SEATS, MAX_LAN_SEATS, REACTIONS, type LanInfo, type LobbySlot, type Reaction, type TableInfo } from "./protocol";
@@ -81,16 +82,14 @@ export function LanScreen({
 
   const name = cleanName(stats?.name, "");
   const setName = (n: string) => setStats((s) => (s ? { ...s, name: n.slice(0, 16) } : s));
-  const saveName = () => stats && void saveLanStats(kv, stats);
+  const saveName = () => stats && void updateLanStats(kv, (s) => ({ ...s, name: stats.name }));
   const recordRound = (snap: GameSnapshot) => {
     const won = (snap.result?.points[snap.me] ?? 0) > 0;
-    const over = snap.phase === "matchEnd";
-    setStats((s) => {
-      if (!s) return s;
-      const next = addLanRound(s, won, over, snap.winner === snap.me);
-      void saveLanStats(kv, next);
-      return next;
-    });
+    // A draw in "1 runda" is nobody's match.
+    const over = snap.phase === "matchEnd" && snap.winner !== null;
+    const count = (s: LanStats) => addLanRound(s, won, over, snap.winner === snap.me);
+    setStats((s) => (s ? count(s) : s));
+    void updateLanStats(kv, count);
   };
 
   const leave = async () => {
@@ -121,15 +120,19 @@ export function LanScreen({
     []
   );
 
-  // Android back: step by step.
+  // Android back: step by step. Registered once: a sheet or the rules opened
+  // over the table later come first.
+  const goBack = useRef(() => {});
+  useEffect(() => {
+    goBack.current = () => (step.name === "menu" ? onExit() : void leave());
+  });
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (step.name === "menu") onExit();
-      else void leave();
+      goBack.current();
       return true;
     });
     return () => sub.remove();
-  });
+  }, []);
 
   const startHost = async () => {
     if (busy.current) return;
@@ -229,13 +232,29 @@ function HostFlow({ host, kv, onLeave, getIp }: { host: LanHost; kv: KV; onLeave
       alive = false;
     };
   }, [getIp]);
-  // Advertise on the network while the table is open.
+  // The phone holds the table: it must not fall asleep.
+  useKeepAwake();
+  // Advertise on the network while the table is open, and keep the facts fresh
+  // (seats, mode, target).
   const open = view.slots.filter((x) => x.kind === "open").length;
+  const { mode, target } = host.table.rules;
+  const seats = view.slots.length;
+  const playing = view.phase === "playing";
+  const facts = useMemo<TableAd>(() => ({ open, seats, playing, mode, target }), [open, seats, playing, mode, target]);
+  const first = useRef(facts);
+  const ad = useRef<ReturnType<typeof advertise> | null>(null);
   useEffect(() => {
     if (view.port < 0) return;
-    const ad = advertise(host.table.name, view.port, { open, seats: view.slots.length, playing: view.phase === "playing", mode: host.table.rules.mode, target: host.table.rules.target });
-    return () => ad.stop();
-  }, [host, view.port, open, view.slots.length, view.phase]);
+    const mine = advertise(host.table.name, view.port, first.current);
+    ad.current = mine;
+    return () => {
+      ad.current = null;
+      mine.stop();
+    };
+  }, [host, view.port]);
+  useEffect(() => {
+    if (facts !== first.current) ad.current?.update(facts);
+  }, [facts]);
 
   if (view.phase === "playing" && host.controller)
     return (
@@ -454,6 +473,7 @@ function JoinScreen({ onBack, onJoin, getIp, error }: { onBack: () => void; onJo
 function GuestFlow({ guest, kv, onLeave }: { guest: LanGuest; kv: KV; onLeave: () => void }) {
   const view = useSyncExternalStore(guest.subscribe, () => guest.state);
   const str = useStrings();
+  useKeepAwake(); // a phone that sleeps drops the link
   if (view.phase === "playing" && guest.snapshot)
     return (
       <LookOverride choice={view.table?.looks ?? null}>
@@ -566,7 +586,7 @@ function LanTable({
       </View>
     </View>
   );
-  return <TableScreen game={game} kv={kv} onExit={onExit} onNewGame={onExit} onRules={() => {}} guest={guest} banner={banner} menuExtra={menuExtra} />;
+  return <TableScreen game={game} kv={kv} onExit={onExit} onNewGame={onExit} guest={guest} banner={banner} menuExtra={menuExtra} />;
 }
 
 const s = StyleSheet.create({

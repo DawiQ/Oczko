@@ -7,6 +7,14 @@ uruchomiona w przeglądarce (react-native-web, ekrany 360×640 i 360×800).
 **Nie sprawdzone:** prawdziwy telefon, zakupy, reklamy, Wi‑Fi między dwoma
 urządzeniami, TalkBack / VoiceOver.
 
+**Stan: wszystkie punkty naprawione 23.12.2026**, z testami. Miejsca w kodzie
+dotyczą wersji sprzed napraw. Wyjątki:
+- 29 — zostaje jako zamierzone: limit dotyczy stołu, rewanż przy nim go nie zużywa.
+- 30 — zgłoszenie krytyczne i pakiety Expo załatwione; zostało kilka zgłoszeń
+  w narzędziach do budowania i testów (nie trafiają do aplikacji), bez poprawki
+  zgodnej z tą wersją Expo.
+- 14, 17, 24, 27, 28 — do sprawdzenia na telefonie.
+
 Dowód: **U** — potwierdzone uruchomieniem, **K** — wynika z kodu.
 
 ## Wysokie — przed następnym wydaniem
@@ -69,14 +77,5 @@ będzie wymagać zgody `ACCESS_LOCAL_NETWORK` —
 
 ## Luki w testach
 
-- `ads.ts` 14%, `store.ts` 28%, `tcp.ts` 4% pokrycia.
-- Brak testów: zapis partii między ekranami (2, 6), limit talii przy Wi‑Fi (1),
-  czas nakładki (3), miękkie ręce botów (5), układ na 640 dp (7, 8).
-
-## Proponowana kolejność
-
-1. Punkty 1–6 i 11 z testami, nowe wydanie.
-2. Układ stołu i paneli: 7, 8, 21, 22, 25.
-3. Dane: 13, 14, 19.
-4. Trener, odznaki, zasady: 9, 10, 12, 15, 16.
-5. Dostępność i reszta.
+- `ads.ts` 14%, `store.ts` 28%, `tcp.ts` 4% pokrycia (moduły natywne —
+  sprawdza je dopiero telefon).

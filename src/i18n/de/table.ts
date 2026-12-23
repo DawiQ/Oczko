@@ -94,7 +94,7 @@ export const table: typeof pl.table = {
     firstTurn: "„Noch eine“ nimmt eine Karte, „Genug“ beendet deinen Zug. Den Punkt bekommt, wer am nächsten an 21 liegt.",
     first21: "Du hast 21 — mehr geht nicht. Sag „Genug“.",
     firstBust: "Überkauft: Wer über 21 kommt, verliert. Ab 17 ist jede Karte ein großes Risiko.",
-    bank: "Mit Bankhalter: Alle spielen nur gegen die Bank. Die Bank ist zuletzt dran und gewinnt bei Unentschieden.",
+    bank: "Mit Bankhalter: Alle spielen nur gegen die Bank, und die Bank ist zuletzt dran.",
     persian: "Feuer: Zwei Asse schlagen alles.",
   } as Record<HintId, string>,
   hintOk: "OK",
@@ -177,6 +177,9 @@ export const table: typeof pl.table = {
     lockedLabel: "Die Tipps für heute sind aufgebraucht. Mehr mit Oczko Pro",
     lockedTitle: "Trainer · Tipps für heute aufgebraucht",
     lockedMore: "Mehr: Oczko Pro oder Werbung mit Belohnung in den Einstellungen (außerhalb einer Runde).",
+    /** Without Oczko Pro a hint is asked for (one of the day's). */
+    ask: "Tipp zeigen",
+    askLeft: (left: number) => `Trainer · heute noch ${left}`,
     computingLabel: "Der Trainer berechnet die Chancen",
     computing: "Trainer · Chancen werden berechnet…",
     label: (bust: string, stand: string, hit: string, hitBest: boolean) =>

@@ -24,14 +24,16 @@ export function grade(e: Pick<Evaluation, "winIfStand" | "winIfHit">, action: Ac
   return { grade: "mistake", loss };
 }
 
-/** My decisions in a replay: the view I had and what I did. */
+/** My decisions in a replay: the view I had and what I did. Moves without a
+ *  choice (the bank drawing to 17, an empty stock) are nobody's decision. */
 export function myDecisions(r: HistoryRecord, frames: Frame[]): { index: number; view: SeatView; action: Action }[] {
   const out: { index: number; view: SeatView; action: Action }[] = [];
   for (let k = 1; k < frames.length; k++) {
     const f = frames[k];
     if (!f.decision || f.decision.seat !== r.me || f.index === null) continue;
     // The state just before the decision is the previous frame.
-    out.push({ index: f.index, view: viewFor(frames[k - 1].match, r.me), action: f.decision.action });
+    const view = viewFor(frames[k - 1].match, r.me);
+    if (view.legal.length > 1) out.push({ index: f.index, view, action: f.decision.action });
   }
   return out;
 }

@@ -44,10 +44,10 @@ export function Hand({ cards, value, reduceMotion, highlight }: { cards: Card[];
         })}
       </View>
       <View style={[s.total, value.bust && s.totalBust, value.persian && s.totalPersian, (value.total === 21 || value.special) && !value.bust && s.total21]}>
-        <Text style={[s.totalText, value.persian && { color: P.onAccent, fontSize: 20 }]} accessibilityElementsHidden>
+        <Text style={[s.totalText, value.persian && { color: P.onAccent, fontSize: 20 }]} accessibilityElementsHidden maxFontSizeMultiplier={1.3}>
           {value.persian ? str.table.persianShort : value.total}
         </Text>
-        <Text style={s.totalLabel} numberOfLines={1}>
+        <Text style={s.totalLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>
           {value.persian ? t.persian : value.special ? str.table.specials[value.special] : value.bust ? t.bust : value.soft ? t.soft : str.common.you}
         </Text>
       </View>

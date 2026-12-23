@@ -8,6 +8,7 @@ import { pl, type Strings } from "../i18n/pl";
 import { personaById, seatNames, type PersonaId } from "../ai/personas";
 import { splitmix32 } from "../engine/rng";
 import { GameController, type ControllerDeps } from "../game/GameController";
+import { MAX_SEATS } from "../engine/rules";
 import type { GameSetup, SeatSetup } from "../game/setup";
 import { freshSeed } from "../game/setup";
 import type { GameSnapshot } from "../game/TableGame";
@@ -71,7 +72,8 @@ export interface HostView {
   port: number;
   slots: LobbySlot[];
   away: AwaySeat[];
-  /** Seats allowed (4, or 8 with the host's Oczko Pro). */
+  /** Seats allowed: 4 (8 with the host's Oczko Pro), and no more than the
+   *  deck can deal (24 cards: 5, 32 cards: 7). */
   maxSeats: number;
 }
 
@@ -187,8 +189,12 @@ export class LanHost {
 
   // ---- lobby ----------------------------------------------------------------
 
+  private get maxSeats(): number {
+    return Math.min(this.opts.maxSeats, MAX_LAN_SEATS, MAX_SEATS[this.opts.table.rules.deck]);
+  }
+
   addSeat(): void {
-    if (this.phase !== "lobby" || this.slots.length >= Math.min(this.opts.maxSeats, MAX_LAN_SEATS)) return;
+    if (this.phase !== "lobby" || this.slots.length >= this.maxSeats) return;
     this.slots.push({ kind: "open" });
     this.lobbyChanged();
   }
@@ -228,7 +234,8 @@ export class LanHost {
   }
 
   get canStart(): boolean {
-    return this.phase === "lobby" && this.slots.some((s) => s.kind === "guest" || s.kind === "bot");
+    const taken = this.slots.filter((s) => s.kind !== "open").length;
+    return this.phase === "lobby" && taken >= 2 && taken <= this.maxSeats;
   }
 
   /** The deal: free seats go away, the game starts. */
@@ -544,7 +551,7 @@ export class LanHost {
       phase: this.phase,
       port: this.port,
       slots: this.lobbySlots(),
-      maxSeats: Math.min(this.opts.maxSeats, MAX_LAN_SEATS),
+      maxSeats: this.maxSeats,
       away: this.guests().flatMap((g) =>
         !g.conn && !g.botted && g.deadline !== null && g.seat >= 0 ? [{ seat: g.seat, name: g.name, deadline: Math.max(now, g.deadline) }] : []
       ),

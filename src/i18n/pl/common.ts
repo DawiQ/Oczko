@@ -40,6 +40,8 @@ export const cards = {
 };
 
 export const ui = {
+  /** The screen after an unexpected error. */
+  crash: { title: "Coś poszło nie tak", text: "Partia i statystyki są zapisane. Wróć do lobby i spróbuj jeszcze raz." },
   sheetHandle: "Zmień wysokość panelu",
   sheetHint: "Przeciągnij w górę lub w dół albo stuknij, aby przełączyć wysokość",
   sheetUp: "Wyżej",

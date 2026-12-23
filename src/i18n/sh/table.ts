@@ -94,7 +94,7 @@ export const table: typeof pl.table = {
     firstTurn: "„Još“ uzima kartu, „Dosta“ završava potez. Bod ide rezultatu najbližem 21.",
     first21: "Imaš 21 — više od toga ne ide. Reci „Dosta“.",
     firstBust: "Tropa: više od 21 gubi. Na 17 i više svaka karta je velik rizik.",
-    bank: "Igra s bankarom: svi igraju samo protiv banka, a bank igra posljednji i pobjeđuje pri neriješenom.",
+    bank: "Igra s bankarom: svi igraju samo protiv banka, a bank igra posljednji.",
     persian: "Dva asa pobjeđuju sve.",
   } as Record<HintId, string>,
   hintOk: "OK",
@@ -177,6 +177,9 @@ export const table: typeof pl.table = {
     lockedLabel: "Današnji savjeti su potrošeni. Više uz Oczko Pro",
     lockedTitle: "Trener · današnji savjeti potrošeni",
     lockedMore: "Više: Oczko Pro ili reklama u opcijama (izvan runde).",
+    /** Without Oczko Pro a hint is asked for (one of the day's). */
+    ask: "Prikaži savjet",
+    askLeft: (left: number) => `Trener · danas preostalo: ${left}`,
     computingLabel: "Trener računa šanse",
     computing: "Trener · računam šanse…",
     label: (bust: string, stand: string, hit: string, hitBest: boolean) =>

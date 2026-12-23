@@ -22,12 +22,14 @@ export const history = {
     shareTitle: "Oczko — historia",
     export: "Eksport",
     exportLabel: "Eksportuj historię (JSON)",
+    exportFailed: "Nie udało się udostępnić historii.",
     empty: "Tu pojawią się rozegrane partie — z powtórką ruch po ruchu.",
     /** The locked records (Oczko Pro). */
     more: (n: number) => `Jeszcze ${n} ${plural(n, "partia", "partie", "partii")} w Oczko Pro`,
     moreLabel: (n: number) => `Jeszcze ${n} w Oczko Pro`,
     /** A record's row. */
-    aborted: "Partia przerwana",
+    /** "1 runda" with nobody alone at the top. */
+    draw: "Remis",
     mine: "Partia dla Ciebie",
     wins: (name: string) => `Wygrywa ${name}`,
     family: "Rodzinne",
@@ -53,7 +55,8 @@ export const history = {
     pause: "Zatrzymaj",
     play: "Odtwarzaj",
     move: (i: number, n: number) => `Ruch ${i} z ${n}`,
-    summary: (x: Record<Grade, number>) => `Twoje decyzje: ${x.best} najlepszych, ${x.good} dobrych, ${x.risky} ryzykownych, ${x.mistake} błędów`,
+    summary: (x: Record<Grade, number>) => 
+      `Twoje decyzje: ${x.best} ${plural(x.best, "najlepsza", "najlepsze", "najlepszych")}, ${x.good} ${plural(x.good, "dobra", "dobre", "dobrych")}, ${x.risky} ${plural(x.risky, "ryzykowna", "ryzykowne", "ryzykownych")}, ${x.mistake} ${plural(x.mistake, "błąd", "błędy", "błędów")}`,
     analysing: "Analizuję…",
     analyse: "Analizuj moje decyzje",
     progress: "Postęp powtórki",

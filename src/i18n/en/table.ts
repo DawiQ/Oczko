@@ -102,7 +102,7 @@ export const table: typeof pl.table = {
     firstTurn: "“Draw” takes a card, “Stay” ends your turn. The total closest to 21 gets the point.",
     first21: "You have 21 — you can't go higher. Say “Stay”.",
     firstBust: "Bust: over 21 loses. At 17 or more, every card is a big risk.",
-    bank: "With a banker: everyone plays only against the bank; the bank moves last and wins ties.",
+    bank: "With a banker: everyone plays only against the bank, and the bank moves last.",
     persian: "Two aces (perskie oczko) beat everything.",
   } as Record<HintId, string>,
   hintOk: "OK",
@@ -185,6 +185,9 @@ export const table: typeof pl.table = {
     lockedLabel: "Today's hints are used up. More with Oczko Pro",
     lockedTitle: "Coach · today's hints used up",
     lockedMore: "More: Oczko Pro, or an ad with a reward in Settings (outside a round).",
+    /** Without Oczko Pro a hint is asked for (one of the day's). */
+    ask: "Show a hint",
+    askLeft: (left: number) => `Coach · ${left} left today`,
     computingLabel: "The coach is working out the chances",
     computing: "Coach · working out the chances…",
     label: (bust: string, stand: string, hit: string, hitBest: boolean) =>

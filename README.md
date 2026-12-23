@@ -50,6 +50,7 @@ npm start               # serwer Metro dla dev clienta
 | `node build.js` | build: menu (APK / AAB / iOS przez Xcode lub EAS); `--aab`, `--install`, `--clean`, `--ios --team …`, `--ios --eas` |
 | `npx tsx tools/find-tutorial-seed.ts` | szuka ziarna samouczka (sprawdzane testem) |
 | `npm run sounds` | syntetyzuje dźwięki (`tools/render-sounds.py`, numpy) |
+| `npm run font` | czcionka nagłówków: Fraunces + cyrylica z Literaty (`tools/build-font.py`, fonttools) |
 
 ## Architektura
 
@@ -102,7 +103,8 @@ src/trainer/TrainerPanel  trener przy ręce: P(fura), Starczy / Dobieram (%), le
 src/history/            record (partia = ziarno + reguły + decyzje, powtórka z silnika),
                         analysis (najlepsza / dobra / ryzykowna / błąd: utrata szansy ≤ 3 / ≤ 10 pp),
                         HistoryScreen (lista, eksport JSON), ReplayScreen (rundy, suwak, autoodtwarzanie)
-src/storage/history.ts  oczko.history.v1: 50 ostatnich partii (bez Pro widać 10)
+src/storage/history.ts  oczko.history.v2: 50 ostatnich partii (bez Pro widać 10), decyzje spakowane
+                        (ok. 15× mniej niż w v1; v1 przenosi się samo)
 src/profile/            progress (rangi wg doświadczenia: Dziewiątka → … → As → Perskie oczko;
                         7 odznak), suggest (następny rywal), ProfileScreen (makieta 9)
 src/lan/                gra ze znajomymi przez Wi‑Fi (z Pana, dopasowana)
@@ -120,7 +122,8 @@ src/premium/            z Pana, dopasowane: RevenueCat (`store.ts`, `noStore`), 
 src/storage/lan.ts      oczko.lanStats.v1: imię przy stole, wyniki przez Wi‑Fi
 src/storage/save.ts     trwająca partia (oczko.save.v1), walidacja całego stanu
 src/storage/stats.ts    statystyki (oczko.stats.v1), czyste reduktory, aktualizacje po kolei
-src/storage/kv.ts       KV (AsyncStorage / pamięć), readJSON z walidatorem (zły JSON → null), kolejka zapisów
+src/storage/kv.ts       KV (AsyncStorage / pamięć), readJSON z walidatorem (zły JSON → null), kolejka zapisów,
+                        updater: odczyt–zmiana–zapis po kolei; nieudany odczyt nigdy nie nadpisuje danych
 src/ui/                 paleta (akcent Miedź), Button3D, BottomSheet, Dialog (useConfirm), Header,
                         Portrait, CardFace/CardBack, plural, haptyka, czcionka Fraunces, ikony
 tools/                  render-art.js (ikona, adaptive icon, splash), render-game-art.js (ikony)
@@ -144,6 +147,14 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
 - Stemple „Fura!” i „Perskie oczko!” są rysowane w kodzie (`src/table/Effects.tsx`,
   tekst Fraunces + `Animated`), więc skalują się bez bitmap; portrety, sukno,
   bandy, ikony i grafiki sklepu — z `tools/render-*.js`.
+- „Dobieram” i „Starczy” wyglądają tak samo, dopóki nic nie przemawia za
+  jednym z nich (21, trener, samouczek).
+- Przy 5–7 rywalach: rząd u góry i po jednym miejscu z boków; na niskich
+  ekranach mniejsza talia (`layout.ts`, test sprawdza, że nikt nikogo nie
+  zasłania na 360×640).
+- „Furę widać od razu” wyłączone: przy stole z innymi ludźmi ukryta fura
+  wygląda jak „Starczy” także w czasie (najpierw karta, po pauzie słowo).
+- Błąd ekranu pokazuje komunikat z powrotem do lobby (`src/ui/ErrorBoundary.tsx`).
 - Dźwięki (dobranie, Starczy, fura, perskie oczko, wygrana, koniec partii)
   i haptyka; animacje przez `Animated` z native driverem, przy „ogranicz
   ruch” — bez ruchu.
@@ -166,6 +177,8 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
   miejsca dla znajomych i boty. Goście dołączają z listy, kodem albo QR.
 - Gospodarz prowadzi partię (ten sam kontroler co lokalnie); każdy gość
   dostaje wyłącznie swój widok. Trener przy stole Wi‑Fi jest wyłączony.
+  Limit miejsc zależy też od talii (24 → 5, 32 → 7); ekran telefonu nie gaśnie
+  przy stole (`expo-keep-awake`).
 - Uprawnienia: iOS `NSLocalNetworkUsageDescription`, `NSBonjourServices`
   (`_oczko._tcp`), aparat do QR.
 
@@ -179,7 +192,8 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
 - Portfel dzienny bez Pro (`oczko.premium.v1`, reset o północy):
   3 podpowiedzi trenera, 1 analiza, 1 stół 7–8 osób. Reklama z nagrodą:
   +1 do wybranego limitu albo wygląd na 24 h — tylko na żądanie, nigdy
-  w trakcie rundy.
+  w trakcie rundy. Podpowiedź trenera zużywa się dopiero po stuknięciu
+  „Pokaż podpowiedź”; rewanż przy tym samym dużym stole nie zużywa limitu.
 - Plany bez nazw w kodzie: paywall pokazuje pakiety oferty z RevenueCat
   (bieżącej albo `extra.monetization.offering`) w kolejności z panelu.
   Rodzaj planu wg typu pakietu (tygodniowy, miesięczny, 2/3/6 miesięcy,
@@ -207,10 +221,12 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
 - Języki: polski, angielski, niemiecki, czeski, słowacki, węgierski,
   ukraiński, rosyjski i jedna wersja łacińska dla Bośni, Chorwacji,
   Czarnogóry i Serbii („sh”; telefony bs/hr/sr/cnr).
-- Czcionka: Fraunces (łacinka), Literata (cyrylica) pod jedną nazwą
-  `DISPLAY`, wybierana przy starcie wg języka (`src/ui/fonts.ts`).
-  Obie na licencji SIL OFL 1.1 — jej tekst z informacją o prawach autorskich
-  jest w aplikacji (Zasady → „Licencje czcionek”, `src/info/licenses.ts`). Słownik pojęć: `docs/i18n/GLOSSARY.md`
+- Czcionka nagłówków: jeden plik dla wszystkich języków
+  (`assets/fonts/OczkoDisplay.ttf`): Fraunces z cyrylicą z Literaty, budowany
+  przez `npm run font` (`tools/build-font.py`), więc zmiana języka nie wymaga
+  restartu. Obie na licencji SIL OFL 1.1 — jej tekst z informacją o prawach
+  autorskich jest w aplikacji (Zasady → „Licencje czcionek”,
+  `src/info/licenses.ts`). Słownik pojęć: `docs/i18n/GLOSSARY.md`
   (Draw / Stay, Bust!, Two aces!; Noch eine / Genug, Überkauft!, Feuer!).
 - `App.languages.test.tsx` — cała aplikacja w każdym języku (lobby, partia do
   końca, zakładki, ustawienia): na ekranie i w etykietach dostępności żadnych
@@ -262,7 +278,9 @@ Słowniki i opisy sklepu sprawdzane są też listami pozostałych języków
 - Rodzinne: perskie > najwyższy wynik ≤ 21; remis wg `familyTie`.
 - Z bankierem: każdy gracz vs bank; gracz +1 za wygrany pojedynek, bank +1
   za większość wygranych (`majority`) albo za każdy (`perDuel`).
-- Partia: wygrywa jedyny lider z wynikiem ≥ celu po pełnej rundzie.
+- Partia: wygrywa jedyny lider z wynikiem ≥ celu po pełnej rundzie. „1 runda”
+  to dokładnie jedna runda: remis na szczycie = remis (nie liczy się do
+  wygranych partii; rozstrzyga `matchIsOver` w `src/game/setup.ts`).
 
 ## Boty
 
@@ -376,7 +394,8 @@ Pełna checklista: `store/RELEASE.md`. W skrócie:
 - `docs/BLUEPRINT.md` — opis aplikacji Pan (wzorzec architektury).
 - `docs/mockups/oczko-makiety.html` — makiety ekranów (zaakceptowane),
   `docs/mockups/oczko-pro.html` — paywall, limit dzienny, wygląd.
-- `docs/AUDYT.md` — audyt kodu i interfejsu (23.12.2026): lista problemów z priorytetami.
+- `docs/AUDYT.md` — audyt kodu i interfejsu (23.12.2026): lista problemów z priorytetami
+  i stanem napraw.
 - `docs/STATS.md`, `docs/BOTS.md` — pomiary (`npm run stats`, `npm run tournament`).
 - `store/` — opis w sklepach, polityka prywatności, odpowiedzi do ocen, checklista wydania.
 

@@ -1,10 +1,11 @@
 import { matchApply, newMatch, type MatchState } from "../../engine/match";
 import { makeRng } from "../../engine/rng";
 import { dealRound } from "../../engine/round";
+import { withPreset } from "../../engine/presets";
 import { DEFAULT_RULES, PRESETS, type Rules } from "../../engine/rules";
 import { stockFor } from "../../engine/testUtils";
 import { viewFor, type SeatView } from "../../engine/view";
-import { contextual, evaluatorPolicy, noisy, policyOf, threshold } from "../policies";
+import { contextual, evaluatorPlan, evaluatorPolicy, noisy, policyOf, threshold } from "../policies";
 
 function table(rules: Rules, hands: string[], draws = "", dealer = 0, bank: number | null = null): MatchState {
   const m = newMatch(rules, hands.length, 1, dealer);
@@ -154,5 +155,23 @@ describe("decideAsync", () => {
         expect(async_).toEqual(sync);
       }
     }
+  });
+});
+
+describe("a soft ace (Pontoon: the ace is 1 or 11)", () => {
+  // Drawing on ace + 9 cannot bust, yet it usually makes the hand worse.
+  it.each([["7♦", 18], ["8♦", 19], ["9♦", 20]])("the evaluator weighs ace + %s (soft %i) instead of drawing blindly", (card, total) => {
+    const rules = withPreset(DEFAULT_RULES, "pontoon");
+    // seat 1 is the bank; seat 0 plays first.
+    const v = viewFor(play(table(rules, ["A♥", "5♥"], card, 1, 1), "hit"), 0);
+    expect(v.myValue).toMatchObject({ total, soft: true });
+    const plan = evaluatorPlan(v, rng, 1500, { standAt: 17 });
+    expect(plan.decided).toBeNull();
+    if (total >= 19) expect(evaluatorPolicy(1500, { standAt: 17 })(v, rng).action).toBe("stand");
+  });
+
+  it("still draws at once when no card can bust and nothing can drop", () => {
+    const v = viewWith("2♥", "3♠");
+    expect(evaluatorPlan(v, rng, 40, { standAt: 17 }).decided).toMatchObject({ action: "hit" });
   });
 });

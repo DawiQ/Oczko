@@ -41,6 +41,8 @@ export const cards: typeof pl.cards = {
 };
 
 export const ui: typeof pl.ui = {
+  /** The screen after an unexpected error. */
+  crash: { title: "Valami hiba történt", text: "A partid és a statisztikáid el vannak mentve. Menj vissza a lobbiba, és próbáld újra." },
   sheetHandle: "Panelmagasság módosítása",
   sheetHint: "Húzd felfelé vagy lefelé, vagy koppints a magasság váltásához",
   sheetUp: "Feljebb",

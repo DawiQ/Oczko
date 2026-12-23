@@ -8,7 +8,7 @@ import type { GameSnapshot } from "../../game/TableGame";
 import { pl } from "../../i18n/pl";
 import { hintFor } from "../hints";
 import { seatA11y } from "../OpponentSeat";
-import { fanCard, opponentsOf, seatSize, seatSpots } from "../layout";
+import { cardMargin, fanCard, isLow, middleOf, opponentsOf, seatHeight, seatSize, seatSpots, seatWidth } from "../layout";
 import { caption, eventText, headline, statusLabel } from "../texts";
 
 async function play(rules: Rules, bots: string[], seed = 3): Promise<GameSnapshot[]> {
@@ -76,26 +76,51 @@ describe("table texts", () => {
 });
 
 describe("layout", () => {
-  it("places every rival inside the felt, left to right, without overlaps", () => {
+  // Felts of a 360 × 640 and a 360 × 800 phone, and a bigger one.
+  it.each([
+    [360, 440],
+    [360, 600],
+    [412, 700],
+  ])("seats every rival inside a %i × %i felt without covering anyone", (w, h) => {
     for (let n = 1; n <= 7; n++) {
-      const spots = seatSpots(n);
+      const spots = seatSpots(n, h);
       expect(spots).toHaveLength(n);
-      for (const p of spots) {
-        expect(p.x).toBeGreaterThanOrEqual(0.05);
-        expect(p.x).toBeLessThanOrEqual(0.95);
-        expect(p.y).toBeGreaterThanOrEqual(0.05);
-        expect(p.y).toBeLessThanOrEqual(0.45);
+      const seatH = seatHeight(n);
+      // What a seat draws: at most three cards / a short name wide in the arc.
+      const drawn = Math.min(seatWidth(n, w), n >= 5 ? Infinity : 72);
+      const boxes = spots.map((p) => ({ l: p.x * w - drawn / 2, r: p.x * w + drawn / 2, t: p.top, b: p.top + seatH }));
+      for (const x of boxes) {
+        expect(x.l).toBeGreaterThanOrEqual(-1);
+        expect(x.r).toBeLessThanOrEqual(w + 1);
+        expect(x.t).toBeGreaterThanOrEqual(12); // room for the bank's mark
+        expect(x.b).toBeLessThanOrEqual(h - 142); // my hand
       }
-      for (let i = 1; i < n; i++) expect(spots[i].x).toBeGreaterThan(spots[i - 1].x);
-      // At 360 × 460 px no two seats closer than a portrait.
-      for (let i = 1; i < n; i++) {
-        const dx = (spots[i].x - spots[i - 1].x) * 360;
-        const dy = (spots[i].y - spots[i - 1].y) * 460;
-        expect(Math.hypot(dx, dy)).toBeGreaterThan(60);
-      }
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < i; j++) {
+          const [p, q] = [boxes[i], boxes[j]];
+          const over = Math.min(p.r, q.r) - Math.max(p.l, q.l) > 1 && Math.min(p.b, q.b) - Math.max(p.t, q.t) > 1;
+          expect([n, i, j, over]).toEqual([n, i, j, false]);
+        }
+      // The stock lies under whoever sits in the middle, the caption under the stock,
+      // with room for the trainer above my hand.
+      const m = middleOf(n, h);
+      const half = isLow(h) ? 17 : 25; // the stock's
+      const above = boxes.filter((x) => x.l < w / 2 + half && x.r > w / 2 - half).map((x) => x.b);
+      expect(m.stock).toBeGreaterThanOrEqual(Math.max(0, ...above));
+      expect(m.caption).toBeGreaterThan(m.stock + 40);
+      expect(h - 146 - m.caption).toBeGreaterThanOrEqual(88);
     }
     expect(seatSize(3)).toBe("lg");
     expect(seatSize(7)).toBe("sm");
+  });
+
+  it("fits a row of any number of cards in its column", () => {
+    for (const width of [70, 104, 200])
+      for (let n = 1; n <= 12; n++) {
+        const margin = cardMargin(n, 30, width, 12);
+        expect(margin).toBeLessThanOrEqual(n > 1 ? -12 : 0);
+        if (n * 4 + 26 <= width) expect(30 + (n - 1) * (30 + margin)).toBeLessThanOrEqual(width + 0.001);
+      }
   });
 
   it("orders the rivals from my left", () => {

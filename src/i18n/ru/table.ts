@@ -93,7 +93,7 @@ export const table: typeof pl.table = {
     firstTurn: "«Ещё» — взять карту, «Хватит» — закончить ход. Балл получает сумма, ближайшая к 21.",
     first21: "У тебя 21 — больше не бывает. Скажи «Хватит».",
     firstBust: "Перебор: больше 21 — проигрыш. При 17 и выше каждая карта — большой риск.",
-    bank: "Игра с банкиром: каждый играет только с банком, а банк ходит последним и выигрывает ничьи.",
+    bank: "Игра с банкиром: каждый играет только с банком, а банк ходит последним.",
     persian: "Два туза бьют всё.",
   } as Record<HintId, string>,
   hintOk: "OK",
@@ -177,6 +177,9 @@ export const table: typeof pl.table = {
     lockedLabel: "Подсказки на сегодня закончились. Больше — в Oczko Pro",
     lockedTitle: "Тренер · подсказки на сегодня закончились",
     lockedMore: "Ещё: Oczko Pro или реклама в настройках (вне раунда).",
+    /** Without Oczko Pro a hint is asked for (one of the day's). */
+    ask: "Показать подсказку",
+    askLeft: (left: number) => `Тренер · сегодня осталось: ${left}`,
     computingLabel: "Тренер считает шансы",
     computing: "Тренер · считаю шансы…",
     label: (bust: string, stand: string, hit: string, hitBest: boolean) =>

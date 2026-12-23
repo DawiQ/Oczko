@@ -26,12 +26,14 @@ export const history: typeof pl.history = {
     shareTitle: "Oczko — history",
     export: "Export",
     exportLabel: "Export history (JSON)",
+    exportFailed: "Could not share the history.",
     empty: "Your matches will show up here — with a move-by-move replay.",
     /** The locked records (Oczko Pro). */
     more: (n: number) => `${count(n, "more match", "more matches")} in Oczko Pro`,
     moreLabel: (n: number) => `${n} more in Oczko Pro`,
     /** A record's row. */
-    aborted: "Match abandoned",
+    /** "1 runda" with nobody alone at the top. */
+    draw: "Draw",
     mine: "You win the match",
     wins: (name: string) => `${name} wins`,
     family: "Family game",

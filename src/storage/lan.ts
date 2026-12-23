@@ -1,7 +1,7 @@
 // Wi‑Fi tables: your name at the table and your results there (kept apart
 // from the games against the computer): oczko.lanStats.v1.
 import { cleanName } from "../lan/protocol";
-import { readJSON, writeJSON, type KV } from "./kv";
+import { readForUpdate, readJSON, updater, writeJSON, type KV } from "./kv";
 
 export const LAN_STATS_KEY = "oczko.lanStats.v1";
 
@@ -25,6 +25,9 @@ export function looksLikeLanStats(x: unknown): x is LanStats {
 
 export const loadLanStats = async (kv: KV): Promise<LanStats> => (await readJSON(kv, LAN_STATS_KEY, looksLikeLanStats)) ?? emptyLanStats();
 export const saveLanStats = (kv: KV, s: LanStats) => writeJSON(kv, LAN_STATS_KEY, { ...s, name: s.name ? cleanName(s.name) : "" });
+
+/** Read-modify-write in order (null: the storage could not be read, nothing changed). */
+export const updateLanStats = updater<LanStats>(async (kv) => (await readForUpdate(kv, LAN_STATS_KEY, looksLikeLanStats)) ?? emptyLanStats(), saveLanStats);
 
 /** A finished round at a Wi‑Fi table, from your seat. */
 export function addLanRound(s: LanStats, won: boolean, matchOver: boolean, matchWon: boolean): LanStats {

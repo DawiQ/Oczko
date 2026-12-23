@@ -76,8 +76,10 @@ export function evaluatorPlan(v: SeatView, rng: Rng, samples: number, model: Opp
   const [, next] = rngNext(rng);
   const opts = { samples, rng: next, opponentModel: model, continueAt };
   const after: Rng = { state: (next.state + 0x9e3779b9) >>> 0 };
-  // No card can bust: drawing never hurts.
-  const decided = finishEvaluation(startEvaluation(v, opts)).bustIfHit === 0 ? { action: "hit" as Action, rng: next } : null;
+  // No card can bust: drawing never hurts — unless an ace counts 11 now and
+  // would drop to 1 (soft 20 with a five is 15): then it is a real decision.
+  const safe = !v.myValue.soft && finishEvaluation(startEvaluation(v, opts)).bustIfHit === 0;
+  const decided = safe ? { action: "hit" as Action, rng: next } : null;
   return { opts, after, decided };
 }
 

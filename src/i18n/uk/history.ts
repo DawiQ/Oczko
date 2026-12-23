@@ -30,12 +30,14 @@ export const history: typeof pl.history = {
     shareTitle: "Oczko — історія",
     export: "Експорт",
     exportLabel: "Експортувати історію (JSON)",
+    exportFailed: "Не вдалося поділитися історією.",
     empty: "Тут з'являться зіграні партії — з повтором хід за ходом.",
     /** The locked records (Oczko Pro). */
     more: (n: number) => `Ще ${n} ${word(n, "партія", "партії", "партій")} в Oczko Pro`,
     moreLabel: (n: number) => `Ще ${n} в Oczko Pro`,
     /** A record's row. */
-    aborted: "Партію перервано",
+    /** "1 runda" with nobody alone at the top. */
+    draw: "Нічия",
     mine: "Партія твоя",
     wins: (name: string) => `Виграє ${name}`,
     family: "Сімейна гра",

@@ -24,12 +24,14 @@ export const history: typeof pl.history = {
     shareTitle: "Oczko — Verlauf",
     export: "Export",
     exportLabel: "Verlauf exportieren (JSON)",
+    exportFailed: "Der Verlauf konnte nicht geteilt werden.",
     empty: "Hier erscheinen deine Partien — mit Wiederholung Zug für Zug.",
     /** The locked records (Oczko Pro). */
     more: (n: number) => `Noch ${n} ${germanicForm(n) === "one" ? "Partie" : "Partien"} in Oczko Pro`,
     moreLabel: (n: number) => `Noch ${n} in Oczko Pro`,
     /** A record's row. */
-    aborted: "Partie abgebrochen",
+    /** "1 runda" with nobody alone at the top. */
+    draw: "Unentschieden",
     mine: "Partie gewonnen",
     wins: (name: string) => `${name} gewinnt`,
     family: "Familienspiel",

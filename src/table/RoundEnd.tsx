@@ -1,15 +1,15 @@
 // The end of a round (who scores, every hand, the points so far) and the end
 // of the match (podium, confetti, rematch).
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { GameSnapshot, SeatInfo } from "../game/TableGame";
 import { useStrings, type Strings } from "../i18n";
 import { Button3D } from "../ui/Button3D";
-import { CardFace } from "../ui/cards";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
 import { Portrait } from "../ui/Portrait";
+import { CardRow } from "./CardRow";
 import { Confetti } from "./Effects";
 import { headline } from "./texts";
 
@@ -54,12 +54,13 @@ export function ScoreBars({ snap }: { snap: GameSnapshot }) {
 
 export function RoundEndPanel({ snap, onNext, onReplay }: { snap: GameSnapshot; /** Absent at a Wi‑Fi guest's table: the host deals. */ onNext?: () => void; onReplay?: () => void }) {
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
   const str = useStrings();
   const t = str.table.roundEnd;
   const h = headline(snap, str);
   const order = snap.view.bank === null ? snap.seats : [...snap.seats.filter((x) => !x.isBank), ...snap.seats.filter((x) => x.isBank)];
   return (
-    <View style={[s.panel, { paddingBottom: insets.bottom + 14 }]} accessibilityViewIsModal>
+    <View style={[s.panel, { paddingBottom: insets.bottom + 14, maxHeight: window.height - insets.top - 8 }]} accessibilityViewIsModal>
       <View style={s.grab} />
       <View style={s.headRow}>
         <Text style={s.title} accessibilityRole="header" accessibilityLiveRegion="polite">
@@ -68,13 +69,13 @@ export function RoundEndPanel({ snap, onNext, onReplay }: { snap: GameSnapshot; 
         {(snap.result?.points[snap.me] ?? 0) > 0 && <Pill text={`+${snap.result!.points[snap.me]}`} tone="accent" />}
       </View>
       <Text style={s.sub}>{h.sub}</Text>
-      <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ paddingVertical: 4 }}>
+      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingVertical: 4 }}>
         {order.map((x) => {
           const o = outcome(snap, x, str);
           // Pontoon / five cards: why a lower total wins.
           const special = x.value?.special ? str.table.specials[x.value.special] : null;
           return (
-            <View key={x.seat} style={s.row} accessible accessibilityLabel={t.row(x.name, x.isBank, x.value, special ? `${special}, ${o.text}` : o.text)}>
+            <View key={x.seat} style={[s.row, order.length > 5 && s.rowTight]} accessible accessibilityLabel={t.row(x.name, x.isBank, x.value, special ? `${special}, ${o.text}` : o.text)}>
               <Portrait name={x.name} persona={x.persona} size={30} color={x.color} />
               <View style={s.who}>
                 <Text style={s.whoText} numberOfLines={1}>
@@ -86,11 +87,7 @@ export function RoundEndPanel({ snap, onNext, onReplay }: { snap: GameSnapshot; 
                   </Text>
                 )}
               </View>
-              <View style={s.hand}>
-                {(x.hand ?? []).map((c, i) => (
-                  <CardFace key={c} card={c} size="sm" style={{ marginLeft: i ? -12 : 0 }} />
-                ))}
-              </View>
+              <CardRow cards={x.hand ?? []} />
               <Text style={[s.val, x.value?.bust && { color: P.danger }, special !== null && { color: P.accent }]}>{x.value?.persian ? str.table.persianShort : x.value?.total ?? ""}</Text>
               <View style={{ width: 52, alignItems: "flex-end" }}>
                 <Pill text={o.text} tone={o.tone} />
@@ -98,9 +95,9 @@ export function RoundEndPanel({ snap, onNext, onReplay }: { snap: GameSnapshot; 
             </View>
           );
         })}
+        <Text style={s.label}>{str.table.pointsTo(snap.target)}</Text>
+        <ScoreBars snap={snap} />
       </ScrollView>
-      <Text style={s.label}>{str.table.pointsTo(snap.target)}</Text>
-      <ScoreBars snap={snap} />
       <View style={{ gap: 10, marginTop: 14 }}>
         {snap.canReplay && onReplay && <Button3D label={t.replay} tone="dark" height={46} onPress={onReplay} />}
         {onNext ? (
@@ -140,48 +137,54 @@ export function MatchEndPanel({
   const h = headline(snap, str);
   const ranked = [...snap.seats].sort((a, b) => b.score - a.score);
   const podium = [ranked[1], ranked[0], ranked[2]].filter(Boolean) as SeatInfo[];
-  const won = snap.winner === snap.me;
+  // "1 runda" can end in a draw: whoever scored has something to celebrate.
+  const won = snap.winner === snap.me || (snap.winner === null && (snap.result?.points[snap.me] ?? 0) > 0);
+  /** Equal points share a place. */
+  const placeOf = (x: SeatInfo) => 1 + ranked.filter((y) => y.score > x.score).length;
   return (
     <View style={[s.full, { paddingTop: insets.top + 18, paddingBottom: insets.bottom + 16 }]} accessibilityViewIsModal>
       {won && <Confetti reduceMotion={reduceMotion} count={34} />}
-      <Text style={s.subTop}>{h.sub}</Text>
-      <Text style={s.big} accessibilityRole="header" accessibilityLiveRegion="polite">
-        {h.title}
-      </Text>
-      <View style={s.podium}>
-        {podium.map((x) => {
-          const place = ranked.indexOf(x) + 1;
-          const top = place === 1;
-          return (
-            <View key={x.seat} style={s.step} accessible accessibilityLabel={t.placeA11y(place, x.name, x.score)}>
-              {top && <Text style={s.crown}>★</Text>}
-              <Portrait name={x.name} persona={x.persona} size={top ? 70 : 54} color={x.color} ring={x.color} />
-              <Text style={s.stepName} numberOfLines={1}>
-                {x.name}
-              </Text>
-              <View style={[s.block, { height: top ? 120 : place === 2 ? 88 : 66 }, top && { backgroundColor: P.accent }]}>
-                <Text style={[s.blockScore, top && { color: P.onAccent }]}>{x.score}</Text>
-                <Text style={[s.blockPlace, top && { color: P.onAccent }]}>{t.place(place)}</Text>
+      <ScrollView style={s.fill1} contentContainerStyle={s.endContent} showsVerticalScrollIndicator={false}>
+        <Text style={s.subTop}>{h.sub}</Text>
+        <Text style={s.big} accessibilityRole="header" accessibilityLiveRegion="polite">
+          {h.title}
+        </Text>
+        <View style={s.podium}>
+          {podium.map((x) => {
+            const place = placeOf(x);
+            const top = place === 1;
+            return (
+              <View key={x.seat} style={s.step} accessible accessibilityLabel={t.placeA11y(place, x.name, x.score)}>
+                {top && <Text style={s.crown}>★</Text>}
+                <Portrait name={x.name} persona={x.persona} size={top ? 70 : 54} color={x.color} ring={x.color} />
+                <Text style={s.stepName} numberOfLines={1}>
+                  {x.name}
+                </Text>
+                <View style={[s.block, { height: top ? 120 : place === 2 ? 88 : 66 }, top && { backgroundColor: P.accent }]}>
+                  <Text style={[s.blockScore, top && { color: P.onAccent }]}>{x.score}</Text>
+                  <Text style={[s.blockPlace, top && { color: P.onAccent }]}>{t.place(place)}</Text>
+                </View>
               </View>
-            </View>
-          );
-        })}
-      </View>
-      {newBadges.map((b) => (
-        <View key={b.name} style={s.newBadge} accessible accessibilityLabel={t.badgeA11y(b.name, b.desc)}>
-          <Text style={s.newBadgeIcon}>★</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={s.newBadgeTitle}>{t.badge(b.name)}</Text>
-            <Text style={s.newBadgeDesc}>{b.desc}</Text>
-          </View>
+            );
+          })}
         </View>
-      ))}
-      <View style={{ flex: 1 }} />
-      <View style={{ gap: 10, width: "100%" }}>
+        {newBadges.map((b) => (
+          <View key={b.name} style={s.newBadge} accessible accessibilityLabel={t.badgeA11y(b.name, b.desc)}>
+            <Text style={s.newBadgeIcon}>★</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={s.newBadgeTitle}>{t.badge(b.name)}</Text>
+              <Text style={s.newBadgeDesc}>{b.desc}</Text>
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+      <View style={{ gap: 10, width: "100%", paddingTop: 10 }}>
         {snap.canReplay && onReplay && <Button3D label={str.table.roundEnd.replay} tone="dark" height={46} onPress={onReplay} />}
         {onRematch && <Button3D label={t.rematch} big onPress={onRematch} testID="rematch" accessibilityHint={t.rematchHint} />}
-        {onNewGame && <Button3D label={t.newGame} tone="dark" height={48} onPress={onNewGame} />}
-        <Button3D label={t.lobby} tone="dark" height={44} onPress={onExit} />
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          {onNewGame && <Button3D label={t.newGame} tone="dark" height={46} onPress={onNewGame} style={{ flex: 1 }} />}
+          <Button3D label={t.lobby} tone="dark" height={46} onPress={onExit} style={{ flex: 1 }} />
+        </View>
       </View>
     </View>
   );
@@ -208,10 +211,10 @@ const s = StyleSheet.create({
   title: { color: P.text, fontFamily: DISPLAY, fontSize: 21, flex: 1 },
   sub: { color: P.muted, fontSize: 13, marginTop: 2, marginBottom: 6 },
   row: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: P.line },
+  rowTight: { paddingVertical: 3 },
   who: { width: 74 },
   whoText: { color: P.text, fontSize: 13, fontWeight: "700" },
   special: { color: P.accent, fontSize: 11, fontWeight: "700" },
-  hand: { flex: 1, flexDirection: "row" },
   val: { width: 34, textAlign: "right", color: P.text, fontFamily: DISPLAY, fontSize: 17 },
   pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   pillAccent: { backgroundColor: P.accent },
@@ -226,6 +229,8 @@ const s = StyleSheet.create({
   fill: { height: 8, borderRadius: 4 },
   barScore: { width: 24, textAlign: "right", color: P.text, fontFamily: DISPLAY, fontSize: 14 },
   full: { ...StyleSheet.absoluteFill, backgroundColor: P.bg, alignItems: "center", paddingHorizontal: 16, zIndex: 50, elevation: 50 },
+  fill1: { flex: 1, alignSelf: "stretch" },
+  endContent: { alignItems: "center", paddingBottom: 10 },
   subTop: { color: P.muted, fontSize: 13 },
   big: { color: P.text, fontFamily: DISPLAY, fontSize: 30, textAlign: "center", marginTop: 4 },
   podium: { flexDirection: "row", alignItems: "flex-end", gap: 10, marginTop: 30 },

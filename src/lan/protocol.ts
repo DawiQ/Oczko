@@ -146,16 +146,73 @@ export function parseGuestMsg(line: string, s: Strings = pl): GuestMsg | null {
 }
 
 const PHASES = ["dealing", "myTurn", "othersTurn", "bankTurn", "showdown", "roundEnd", "matchEnd"];
+const STATUSES = ["waiting", "playing", "stood", "bust", "maxed"];
 const cards = (x: unknown) => Array.isArray(x) && x.every(isCard);
+const isBool = (x: unknown): x is boolean => typeof x === "boolean";
+const isSpecial = (x: unknown) => x === null || x === "pontoon" || x === "fiveCard";
+const isValue = (x: unknown) => isObj(x) && isInt(x.total) && isBool(x.soft) && isBool(x.bust) && isBool(x.persian) && isSpecial(x.special);
 
-/** A snapshot from the host: the shape the table needs, cards valid. */
+/** A round's result for `n` seats. */
+function looksLikeResult(x: unknown, n: number): boolean {
+  if (!isObj(x) || !Array.isArray(x.points) || x.points.length !== n || !x.points.every(isInt)) return false;
+  if (!Array.isArray(x.values) || x.values.length !== n) return false;
+  if (!x.values.every((v, i) => isObj(v) && v.seat === i && isInt(v.total) && isBool(v.bust) && isBool(v.persian) && isSpecial(v.special))) return false;
+  return x.duels === undefined || (Array.isArray(x.duels) && x.duels.every((d) => isObj(d) && isSeat(d.seat, n) && ["player", "bank", "none"].includes(d.winner as string)));
+}
+const isSeat = (x: unknown, n: number) => isInt(x) && x >= 0 && x < n;
+
+function looksLikeEvent(x: unknown, n: number): boolean {
+  if (!isObj(x)) return false;
+  if (x.t === "result") return looksLikeResult(x.result, n);
+  if (!isSeat(x.seat, n)) return false;
+  switch (x.t) {
+    case "deal":
+      return isInt(x.count);
+    case "hit":
+      return x.card === undefined || isCard(x.card);
+    case "reveal":
+      return cards(x.hand);
+    default:
+      return x.t === "stand" || x.t === "bust" || x.t === "persian" || x.t === "maxed";
+  }
+}
+
+/** A snapshot from the host: everything the table draws from is there and in
+ *  range (a broken or hostile host must not crash a guest). */
 export function looksLikeSnapshot(x: unknown): x is GameSnapshot {
-  if (!isObj(x) || !PHASES.includes(x.phase as string) || !isInt(x.me) || !isInt(x.roundNo) || !isInt(x.target)) return false;
+  if (!isObj(x) || !PHASES.includes(x.phase as string) || !isInt(x.roundNo) || !isInt(x.target)) return false;
+  if (x.mode !== "match" && x.mode !== "single") return false;
   if (!validateRules(x.rules) || !Array.isArray(x.seats) || x.seats.length < 2 || x.seats.length > MAX_LAN_SEATS) return false;
-  if (!Array.isArray(x.scores) || x.scores.length !== x.seats.length || !Array.isArray(x.lastEvents)) return false;
+  const n = x.seats.length;
+  const seatOrNull = (s: unknown) => s === null || isSeat(s, n);
+  if (!isSeat(x.me, n) || !seatOrNull(x.winner) || ![x.canSkip, x.canRematch, x.canReplay].every(isBool)) return false;
+  if (!Array.isArray(x.scores) || x.scores.length !== n || !x.scores.every(isInt)) return false;
+  if (!Array.isArray(x.lastEvents) || !x.lastEvents.every((e) => isObj(e) && isInt(e.id) && looksLikeEvent(e.event, n))) return false;
+  // The end panels are drawn from the result.
+  const ended = x.phase === "roundEnd" || x.phase === "matchEnd";
+  if (x.result === null ? ended : !looksLikeResult(x.result, n)) return false;
   const v = x.view;
-  if (!isObj(v) || !cards(v.myHand) || !Array.isArray(v.legal) || !Array.isArray(v.others) || !isObj(v.myValue)) return false;
-  return x.seats.every((s) => isObj(s) && typeof s.name === "string" && isInt(s.cards) && (s.hand === undefined || cards(s.hand)));
+  if (!isObj(v) || !cards(v.myHand) || !isValue(v.myValue) || !STATUSES.includes(v.myStatus as string) || !isInt(v.stockLeft)) return false;
+  if (!seatOrNull(v.turn) || !isSeat(v.dealer, n) || !seatOrNull(v.bank)) return false;
+  if (((x.rules as Rules).mode === "bank") !== (v.bank !== null)) return false;
+  if (!Array.isArray(v.legal) || !v.legal.every((a) => a === "hit" || a === "stand")) return false;
+  if (!Array.isArray(v.others) || !v.others.every((o) => isObj(o) && isSeat(o.seat, n) && isInt(o.cards))) return false;
+  return x.seats.every(
+    (s, i) =>
+      isObj(s) &&
+      s.seat === i &&
+      typeof s.name === "string" &&
+      typeof s.color === "string" &&
+      (s.persona === null || !!personaById(s.persona as string)) &&
+      isInt(s.cards) &&
+      s.cards >= 0 &&
+      s.cards <= 52 &&
+      isInt(s.score) &&
+      STATUSES.includes(s.status as string) &&
+      [s.persian, s.isBank, s.isDealer, s.thinking].every(isBool) &&
+      (s.hand === undefined || cards(s.hand)) &&
+      (s.value === undefined || isValue(s.value))
+  );
 }
 
 function looksLikeTable(x: unknown): x is TableInfo {

@@ -120,7 +120,7 @@ export const rules: typeof pl.rules = {
     ],
     houseVariants: "Kućne varijante",
     houseVariantsTexts: [
-      "Vrijednosti figura (J, Q, K), špil od 52, 32 ili 24 karte, as kao 11 ili kao 1 ili 11, dva asa da ili ne, jedna ili dvije karte na početku, najviše karata u ruci, pravila za neriješeno i za bank.",
+      "Vrijednosti figura (J, Q, K), špil od 52, 36, 32 ili 24 karte, as kao 11 ili kao 1 ili 11, dva asa da ili ne, jedna ili dvije karte na početku, najviše karata u ruci, pravila za neriješeno i za bank.",
       "Sve to biraš pod „Tvoja kućna pravila“ i pri svakoj novoj igri.",
     ],
     examples: {

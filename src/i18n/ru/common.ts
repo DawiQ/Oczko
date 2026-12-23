@@ -51,6 +51,8 @@ export const cards: typeof pl.cards = {
 };
 
 export const ui: typeof pl.ui = {
+  /** The screen after an unexpected error. */
+  crash: { title: "Что-то пошло не так", text: "Партия и статистика сохранены. Вернись в лобби и попробуй ещё раз." },
   sheetHandle: "Изменить высоту панели",
   sheetHint: "Потяни вверх или вниз либо нажми, чтобы переключить высоту",
   sheetUp: "Выше",

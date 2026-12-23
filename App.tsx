@@ -4,7 +4,7 @@
 import { loadAsync as loadFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -19,7 +19,7 @@ import { DEFAULT_RULES, type Rules } from "./src/engine/rules";
 import type { SavedGame } from "./src/game/GameController";
 import { PACES, type Pace } from "./src/game/pace";
 import { freshSeed, localizeSetup, makeSetup } from "./src/game/setup";
-import { deviceLang, deviceLocales, I18nProvider, isCyrillic, resolveLang, useStrings, type Lang, type Strings } from "./src/i18n";
+import { deviceLang, deviceLocales, I18nProvider, resolveLang, useStrings, type Lang, type Strings } from "./src/i18n";
 import { useGame, type GameSource, type UseGameOptions } from "./src/game/useGame";
 import { HomeScreen, type ResumeInfo } from "./src/home/HomeScreen";
 import { LanScreen, type LanDeps } from "./src/lan/LanScreen";
@@ -40,11 +40,13 @@ import { clearSavedGame, isResumable, loadSavedGame } from "./src/storage/save";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "./src/storage/settings";
 import { emptyStats, loadStats, saveStats, type Stats } from "./src/storage/stats";
 import { ProfileScreen } from "./src/profile/ProfileScreen";
-import { badges, badgesShownBy, earnedBadges, type BadgeId } from "./src/profile/progress";
+import { badges, type BadgeId } from "./src/profile/progress";
 import type { PersonaId } from "./src/ai/personas";
 import { resetHints } from "./src/table/hints";
 import { TableScreen } from "./src/table/TableScreen";
+import { covered } from "./src/ui/a11y";
 import { DialogProvider, useConfirm } from "./src/ui/Dialog";
+import { ErrorBoundary } from "./src/ui/ErrorBoundary";
 import type { AdsApi } from "./src/premium/ads";
 import { LimitSheet } from "./src/premium/LimitSheet";
 import { LooksProvider, useLooks } from "./src/premium/LooksProvider";
@@ -52,7 +54,7 @@ import { LooksScreen } from "./src/premium/LooksScreen";
 import { PremiumProvider, usePremium } from "./src/premium/PremiumProvider";
 import type { StoreApi } from "./src/premium/store";
 import type { Reward } from "./src/premium/wallet";
-import { displayFont } from "./src/ui/fonts";
+import { DISPLAY_FONT } from "./src/ui/fonts";
 import { setHapticsEnabled } from "./src/ui/haptics";
 import { P } from "./src/ui/palette";
 import { initSounds, setSoundEnabled } from "./src/ui/sound";
@@ -107,7 +109,9 @@ export default function App(props: AppProps) {
         <DialogProvider>
           <PremiumProvider kv={props.kv ?? deviceKV} store={props.store} ads={props.ads}>
             <LooksProvider kv={props.kv ?? deviceKV}>
-              <Root {...props} kv={props.kv ?? deviceKV} onLang={setLang} />
+              <ErrorBoundary>
+                <Root {...props} kv={props.kv ?? deviceKV} onLang={setLang} />
+              </ErrorBoundary>
             </LooksProvider>
           </PremiumProvider>
         </DialogProvider>
@@ -141,7 +145,6 @@ function GameScreen({
   source,
   opts,
   trainer,
-  earned,
   onExit,
   onNewGame,
   onRules,
@@ -150,25 +153,21 @@ function GameScreen({
   opts: UseGameOptions;
   /** The trainer's panel (the setting; always in training). */
   trainer: boolean;
-  /** Badges earned before this game. */
-  earned: BadgeId[];
   onExit: () => void;
   onNewGame: () => void;
   onRules: (rules: Rules) => void;
 }) {
-  const [fresh, setFresh] = useState<BadgeId[]>([]);
+  // Badges earned in the match with this seed (a rematch has another one).
+  const [fresh, setFresh] = useState<{ seed: number; ids: BadgeId[] } | null>(null);
   const [gameOpts] = useState<UseGameOptions>(() => ({
     ...opts,
-    onRoundEnd: (info) => {
-      const got = badgesShownBy(info.match, info.me).filter((b) => !earned.includes(b));
-      if (got.length) setFresh((old) => [...old, ...got.filter((b) => !old.includes(b))]);
-    },
+    onBadges: (ids, seed) => setFresh((old) => ({ seed, ids: old?.seed === seed ? [...old.ids, ...ids] : ids })),
   }));
   const { game, snapshot } = useGame(source, gameOpts);
   const premium = usePremium();
   const str = useStrings();
   const on = trainer || snapshot.mode === "training";
-  const ev = useTrainer(snapshot, on, undefined, premium.pro ? undefined : () => premium.spend("hint"));
+  const { state: hint, ask } = useTrainer(snapshot, on, premium.pro ? {} : { gate: { left: premium.hintsLeft, spend: () => premium.spend("hint") } });
   return (
     <TableScreen
       game={game}
@@ -177,9 +176,9 @@ function GameScreen({
       onNewGame={onNewGame}
       onRules={() => onRules(snapshot.rules)}
       onGiveUp={() => void clearSavedGame(opts.kv)}
-      trainer={on ? () => <TrainerPanel evaluation={ev} onMore={() => premium.showPaywall("hints")} /> : undefined}
-      recommend={on && ev && ev !== "locked" ? ev.best : null}
-      newBadges={badges(str).filter((b) => fresh.includes(b.id))}
+      trainer={on ? () => <TrainerPanel evaluation={hint} left={premium.hintsLeft} onAsk={ask} onMore={() => premium.showPaywall("hints")} /> : undefined}
+      recommend={hint && typeof hint === "object" ? hint.best : null}
+      newBadges={badges(str).filter((b) => fresh?.seed === game.getSetup().seed && fresh.ids.includes(b.id))}
     />
   );
 }
@@ -221,9 +220,10 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
   const premium = usePremium();
   const looks = useLooks();
   const [limit, setLimit] = useState<null | "analysis" | "bigTable" | "hints">(null);
-  // The display face for the language's script, once the settings are read;
-  // a missing font must not block the app (it falls back to the system font).
+  // A missing font must not block the app (it falls back to the system font).
   const [fontsDone, setFontsDone] = useState(false);
+  /** A new game is being started (a double tap on "Graj"). */
+  const starting = useRef(false);
   const ready = !!stored && fontsDone;
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
@@ -234,10 +234,9 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
     loadAll(kv).then((s) => {
       if (!alive) return;
       applySettings(s.settings);
-      const lang = resolveLang(s.settings.lang, deviceLocales());
-      onLang(lang);
+      onLang(resolveLang(s.settings.lang, deviceLocales()));
       setStored(s);
-      loadFonts(displayFont(isCyrillic(lang)))
+      loadFonts(DISPLAY_FONT)
         .catch(() => {})
         .finally(() => alive && setFontsDone(true));
     });
@@ -316,7 +315,7 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
   const tablePace = pace ?? PACES[stored.settings.pace];
   const gameOpts: UseGameOptions = { kv, pace: tablePace, decide, sleep };
 
-  const start = (choices: NewGameChoices, rules: Rules, training: boolean) => {
+  const start = async (choices: NewGameChoices, rules: Rules, training: boolean) => {
     // A table of 7–8: Oczko Pro, or today's free one (a rewarded ad adds one).
     // Spent only when the game really starts (not when the confirm is cancelled).
     const big = choices.bots.length + 1 > FREE_SEATS && !premium.pro;
@@ -336,14 +335,20 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
       setStored((s) => (s ? { ...s, choices, saved: null } : s));
       setScreen({ name: "game", source: { setup }, key: Date.now() });
     };
-    if (stored.saved)
-      void confirm({
+    // What is saved right now (the lobby's copy may be from before the last game).
+    if (starting.current) return;
+    starting.current = true;
+    try {
+      const replace = {
         title: str.app.replaceSaved.title,
         message: str.app.replaceSaved.message,
         confirmText: str.app.replaceSaved.confirm,
         destructive: true,
-      }).then((ok) => ok && go());
-    else go();
+      };
+      if (!isResumable(await loadSavedGame(kv)) || (await confirm(replace))) go();
+    } finally {
+      starting.current = false;
+    }
   };
 
   if (!stored.onboarded && screen.name !== "tutorial")
@@ -364,7 +369,9 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
   // A daily limit's sheet shows over whatever screen is open.
   const withLimit = (el: React.ReactElement) => (
     <>
-      {el}
+      <View style={{ flex: 1 }} {...covered(limit !== null)}>
+        {el}
+      </View>
       {limit && <Limit kind={limit} onClose={() => setLimit(null)} />}
     </>
   );
@@ -397,7 +404,7 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
           spendAnalysis={() => premium.spend("analysis")}
           onAnalyseLocked={() => setLimit("analysis")}
           onAnalysed={(rec) => {
-            void updateRecord(kv, rec).then(setHistory);
+            void updateRecord(kv, rec).then((h) => h && setHistory(h));
           }}
         />
       );
@@ -419,7 +426,10 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
           onBack={back}
           onSave={(rules) => {
             void saveHouseRules(kv, rules);
-            setStored((s) => (s ? { ...s, rules } : s));
+            // The next new game opens in the mode chosen here.
+            const choices = { ...stored.choices, mode: rules.mode };
+            void saveChoices(kv, choices);
+            setStored((s) => (s ? { ...s, rules, choices } : s));
             home(screen.from);
           }}
         />
@@ -434,7 +444,7 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
           initial={screen.bots ? { ...(stored.choices ?? DEFAULT_CHOICES), bots: screen.bots } : stored.choices ?? DEFAULT_CHOICES}
           rules={stored.rules}
           training={screen.training}
-          onStart={(c, r) => start(c, r, screen.training)}
+          onStart={(c, r) => void start(c, r, screen.training)}
           onBack={back}
         />
       );
@@ -445,7 +455,6 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
           source={screen.source}
           opts={gameOpts}
           trainer={stored.settings.trainer}
-          earned={earnedBadges(stored.stats)}
           onExit={() => home()}
           onNewGame={() => setScreen({ name: "newGame", training: false })}
           onRules={(rules) => setScreen({ name: "rules", backToGame: true, rules })}
@@ -464,7 +473,7 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
   };
   return (
     <View style={{ flex: 1, backgroundColor: P.bg }}>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }} {...covered(settingsOpen || limit !== null)}>
         {tab === "profile" ? (
           <ProfileScreen
             pro={premium.pro}
@@ -500,7 +509,9 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
           />
         )}
       </View>
-      <TabBar tab={tab} onChange={(t) => setScreen({ name: "home", tab: t })} />
+      <View {...covered(settingsOpen || limit !== null)}>
+        <TabBar tab={tab} onChange={(t) => setScreen({ name: "home", tab: t })} />
+      </View>
       {settingsOpen && (
         <SettingsSheet
           settings={stored.settings ?? DEFAULT_SETTINGS}

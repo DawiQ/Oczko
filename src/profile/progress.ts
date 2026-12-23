@@ -56,17 +56,6 @@ export function roundBadges(m: MatchState, me: number): BadgeId[] {
   return out;
 }
 
-/** Badges a round shows, counters included (for "Nowa odznaka" at the table). */
-export function badgesShownBy(m: MatchState, me: number): BadgeId[] {
-  const r = m.round;
-  if (!r.result) return [];
-  const v = handValue(r.hands[me], m.rules);
-  const out = roundBadges(m, me);
-  if (v.persian) out.push("persian");
-  if (!v.persian && !v.bust && v.total === 21) out.push("exact21");
-  return out;
-}
-
 /** Every badge earned so far. */
 export function earnedBadges(s: Stats): BadgeId[] {
   const set = new Set<BadgeId>(s.badges);
@@ -75,6 +64,12 @@ export function earnedBadges(s: Stats): BadgeId[] {
   if (s.bestStreak >= STREAK_BADGE) set.add("streak");
   if (s.matches >= VETERAN_BADGE) set.add("veteran");
   return BADGE_ICONS.map((b) => b.id).filter((id) => set.has(id));
+}
+
+/** Badges earned between two states ("Nowa odznaka" at the table). */
+export function newBadges(before: Stats, after: Stats): BadgeId[] {
+  const had = new Set(earnedBadges(before));
+  return earnedBadges(after).filter((b) => !had.has(b));
 }
 
 export function xpOf(s: Stats): number {

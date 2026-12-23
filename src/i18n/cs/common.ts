@@ -53,6 +53,8 @@ export const cards: typeof pl.cards = {
 };
 
 export const ui: typeof pl.ui = {
+  /** The screen after an unexpected error. */
+  crash: { title: "Něco se pokazilo", text: "Partie i statistiky jsou uložené. Vrať se do lobby a zkus to znovu." },
   sheetHandle: "Změnit výšku panelu",
   sheetHint: "Táhni nahoru nebo dolů, nebo klepni pro změnu výšky",
   sheetUp: "Výš",

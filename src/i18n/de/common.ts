@@ -38,6 +38,8 @@ export const cards: typeof pl.cards = {
 };
 
 export const ui: typeof pl.ui = {
+  /** The screen after an unexpected error. */
+  crash: { title: "Etwas ist schiefgelaufen", text: "Deine Partie und deine Statistik sind gespeichert. Geh zurück zur Lobby und versuch es noch einmal." },
   sheetHandle: "Höhe des Bereichs ändern",
   sheetHint: "Nach oben oder unten ziehen oder tippen, um die Höhe zu wechseln",
   sheetUp: "Höher",

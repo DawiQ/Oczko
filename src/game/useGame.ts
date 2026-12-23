@@ -4,8 +4,9 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { buildRecord } from "../history/record";
 import { addRecord } from "../storage/history";
-import { clearSavedGame, saveGame } from "../storage/save";
-import { recordMatch, recordRound, updateStats } from "../storage/stats";
+import { clearSavedGame, isResumable, saveGame } from "../storage/save";
+import { newBadges, type BadgeId } from "../profile/progress";
+import { recordMatch, recordRound, updateStats, type Stats } from "../storage/stats";
 import type { KV } from "../storage/kv";
 import { GameController, type ControllerDeps, type SavedGame } from "./GameController";
 import type { Pace } from "./pace";
@@ -21,23 +22,32 @@ export interface UseGameOptions {
   decide?: ControllerDeps["decide"];
   /** Called with every finished round (e.g. the history). */
   onRoundEnd?: ControllerDeps["onRoundEnd"];
+  /** Badges just earned, in the match with this seed. */
+  onBadges?: (badges: BadgeId[], seed: number) => void;
 }
 
 export function createGame(source: GameSource, opts: UseGameOptions): GameController {
   const { kv } = opts;
+  const count = (seed: number, f: (s: Stats) => Stats) =>
+    void updateStats(kv, (before) => {
+      const after = f(before);
+      const got = newBadges(before, after);
+      if (got.length) opts.onBadges?.(got, seed);
+      return after;
+    });
   const deps: ControllerDeps = {
     pace: opts.pace,
     sleep: opts.sleep,
     decide: opts.decide,
     // A finished match stays saved until its last round is shown and recorded.
-    onSave: (s) => void (s.match.winner === null || !s.shown ? saveGame(kv, s) : clearSavedGame(kv)),
+    onSave: (s) => void (isResumable(s) ? saveGame(kv, s) : clearSavedGame(kv)),
     onRoundEnd: (info) => {
-      void updateStats(kv, (st) => recordRound(st, info.match, info.me));
+      count(info.setup.seed, (st) => recordRound(st, info.match, info.me));
       opts.onRoundEnd?.(info);
     },
     onMatchEnd: (info) => {
       const personas = info.setup.seats.flatMap((s) => (s.kind === "bot" ? [s.persona] : []));
-      void updateStats(kv, (st) => recordMatch(st, info.match, info.me, personas));
+      count(info.setup.seed, (st) => recordMatch(st, info.match, info.me, personas));
       void addRecord(kv, buildRecord(info, Date.now()));
     },
     onEngineError: (e) => console.warn("oczko: engine error", e),

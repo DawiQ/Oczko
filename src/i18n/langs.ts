@@ -7,9 +7,6 @@ export type Lang = (typeof LANGS)[number];
 /** Every language's name in that language (the settings' list). */
 export const LANG_NAMES: Record<Lang, string> = { pl: "Polski", en: "English", de: "Deutsch", cs: "Čeština", sk: "Slovenčina", hu: "Magyar", uk: "Українська", ru: "Русский", sh: "Bosanski · Hrvatski · Srpski" };
 
-/** Languages written in Cyrillic (their own display font). */
-export const isCyrillic = (l: string): boolean => l === "uk" || l === "ru";
-
 /** "auto": the phone's language when the app speaks it. */
 export type LangSetting = "auto" | Lang;
 

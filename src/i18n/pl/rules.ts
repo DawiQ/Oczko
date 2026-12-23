@@ -119,7 +119,7 @@ export const rules = {
     ],
     houseVariants: "Warianty domowe",
     houseVariantsTexts: [
-      "Wartości figur (W, D, K), talia 52, 32 albo 24 karty, as za 11 albo za 1 lub 11, perskie oczko tak albo nie, jedna lub dwie karty na start, limit kart w ręce, zasady remisów i banku.",
+      "Wartości figur (W, D, K), talia 52, 36, 32 albo 24 karty, as za 11 albo za 1 lub 11, perskie oczko tak albo nie, jedna lub dwie karty na start, limit kart w ręce, zasady remisów i banku.",
       "Wszystko ustawisz w „Jak grasz u siebie” i przy każdej nowej grze.",
     ],
     examples: {

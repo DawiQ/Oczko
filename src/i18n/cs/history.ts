@@ -30,12 +30,14 @@ export const history: typeof pl.history = {
     shareTitle: "Oczko — historie",
     export: "Export",
     exportLabel: "Exportovat historii (JSON)",
+    exportFailed: "Historii se nepodařilo sdílet.",
     empty: "Tady se objeví odehrané partie — se záznamem tah po tahu.",
     /** The locked records (Oczko Pro). */
     more: (n: number) => `Ještě ${n} ${word(n, "partie", "partie", "partií")} v Oczko Pro`,
     moreLabel: (n: number) => `Ještě ${n} v Oczko Pro`,
     /** A record's row. */
-    aborted: "Přerušená partie",
+    /** "1 runda" with nobody alone at the top. */
+    draw: "Remíza",
     mine: "Partie pro tebe",
     wins: (name: string) => `Vyhrává ${name}`,
     family: "Rodinná hra",

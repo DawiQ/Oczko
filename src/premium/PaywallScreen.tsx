@@ -93,18 +93,7 @@ export function PaywallScreen({ reason, onClose }: { reason: PaywallReason; onCl
           {t.headline[reason]}
         </Text>
         <Text style={s.lead}>{t.lead}</Text>
-        <View style={{ gap: 10, marginTop: 4 }}>
-          {t.perks.map((p) => (
-            <View key={p.title} style={s.perk}>
-              <Text style={s.check}>✓</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={s.perkTitle}>{p.title}</Text>
-                <Text style={s.perkNote}>{p.note}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-
+        {/* The plans first: with the perks above them the second one was under the footer. */}
         {!premium.storeAvailable ? (
           <View style={s.info}>
             <Text style={s.infoText}>{t.noStore}</Text>
@@ -147,6 +136,17 @@ export function PaywallScreen({ reason, onClose }: { reason: PaywallReason; onCl
             {note}
           </Text>
         )}
+        <View style={{ gap: 10, marginTop: 12 }}>
+          {t.perks.map((p) => (
+            <View key={p.title} style={s.perk}>
+              <Text style={s.check}>✓</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={s.perkTitle}>{p.title}</Text>
+                <Text style={s.perkNote}>{p.note}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
       </ScrollView>
       {premium.storeAvailable && plans && plans.length > 0 && (
         <View style={[s.footer, { paddingBottom: insets.bottom + 14 }]}>

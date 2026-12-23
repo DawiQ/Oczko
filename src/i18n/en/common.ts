@@ -38,6 +38,8 @@ export const cards: typeof pl.cards = {
 };
 
 export const ui: typeof pl.ui = {
+  /** The screen after an unexpected error. */
+  crash: { title: "Something went wrong", text: "Your match and statistics are saved. Go back to the lobby and try again." },
   sheetHandle: "Change the panel's height",
   sheetHint: "Drag up or down, or tap to switch the height",
   sheetUp: "Higher",

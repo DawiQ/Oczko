@@ -8,7 +8,7 @@ import { GameController } from "../../game/GameController";
 import { INSTANT } from "../../game/pace";
 import { makeSetup } from "../../game/setup";
 import type { GameSnapshot } from "../../game/TableGame";
-import { TrainerPanel, useTrainer } from "../TrainerPanel";
+import { TrainerPanel, useTrainer, type HintGate, type TrainerState } from "../TrainerPanel";
 
 const textOf = (r: ReactTestRenderer) =>
   r.root
@@ -53,9 +53,9 @@ describe("trainer", () => {
         return { bustIfHit: 0, winIfStand: 0.2, winIfHit: 0.6, best: "hit", confidence: 1, samples: 1500 };
       },
     };
-    let result: Evaluation | "locked" | null = null;
+    let result: TrainerState = null;
     function Probe({ s, on }: { s: GameSnapshot; on: boolean }) {
-      result = useTrainer(s, on, () => fake);
+      result = useTrainer(s, on, { evaluatorFactory: () => fake }).state;
       return null;
     }
     let r!: ReactTestRenderer;
@@ -69,55 +69,78 @@ describe("trainer", () => {
     expect(result).toBeNull();
   });
 
-  it("spends one hint per decision, also when the effect runs again", async () => {
+  it("a free player's hint waits for a tap and is spent once per decision", async () => {
     const snap = await myTurn();
     const fake: ChunkedEvaluator = {
       cancel: () => {},
-      evaluate: async () => ({ bustIfHit: 0, winIfStand: 0.2, winIfHit: 0.6, best: "hit", confidence: 1, samples: 1500 }),
+      evaluate: jest.fn(async () => ({ bustIfHit: 0, winIfStand: 0.2, winIfHit: 0.6, best: "hit" as const, confidence: 1, samples: 1500 })),
     };
-    let left = 1;
-    const allow = jest.fn(() => left-- > 0);
-    let result: Evaluation | "locked" | null = null;
+    const gate: HintGate = { left: 1, spend: jest.fn((): boolean => gate.left-- > 0) };
+    let result: TrainerState = null;
+    let ask = () => {};
     function Probe({ s, on }: { s: GameSnapshot; on: boolean }) {
-      result = useTrainer(s, on, () => fake, allow);
+      ({ state: result, ask } = useTrainer(s, on, { evaluatorFactory: () => fake, gate }));
       return null;
     }
     let r!: ReactTestRenderer;
     await act(async () => {
       r = create(<Probe s={snap} on />);
     });
+    expect(result).toBe("ask");
+    expect(gate.spend).not.toHaveBeenCalled();
+    expect(fake.evaluate).not.toHaveBeenCalled();
+    await act(async () => {
+      ask();
+      ask(); // a double tap
+    });
     expect(result).toMatchObject({ best: "hit" });
     // Off and on again: the same decision is not paid for twice.
     await act(async () => r.update(<Probe s={snap} on={false} />));
     await act(async () => r.update(<Probe s={snap} on />));
-    expect(allow).toHaveBeenCalledTimes(1);
+    expect(gate.spend).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ best: "hit" });
+    // The next decision: nothing left.
+    const next: GameSnapshot = { ...snap, roundNo: snap.roundNo + 1 };
+    await act(async () => r.update(<Probe s={next} on />));
+    expect(result).toBe("locked");
+  });
+
+  it("the panel asks before it spends", async () => {
+    const onAsk = jest.fn();
+    let r!: ReactTestRenderer;
+    await act(async () => {
+      r = create(<TrainerPanel evaluation="ask" left={2} onAsk={onAsk} />);
+    });
+    expect(textOf(r)).toContain("Pokaż podpowiedź");
+    expect(textOf(r)).toContain("dziś zostało: 2");
+    await act(async () => r.root.findAll((n) => n.props.testID === "trainer-ask" && typeof n.props.onPress === "function")[0].props.onPress());
+    expect(onAsk).toHaveBeenCalledTimes(1);
   });
 
   it("stays silent on a forced move (no hint spent)", async () => {
     const snap = await myTurn();
     const forced: GameSnapshot = { ...snap, view: { ...snap.view, legal: ["hit"] } };
     const fake: ChunkedEvaluator = { cancel: () => {}, evaluate: jest.fn() };
-    const allow = jest.fn(() => true);
-    let result: Evaluation | "locked" | null = null;
+    const gate: HintGate = { left: 3, spend: jest.fn(() => true) };
+    let result: TrainerState = null;
     function Probe() {
-      result = useTrainer(forced, true, () => fake, allow);
+      result = useTrainer(forced, true, { evaluatorFactory: () => fake, gate }).state;
       return null;
     }
     await act(async () => {
       create(<Probe />);
     });
     expect(result).toBeNull();
-    expect(allow).not.toHaveBeenCalled();
+    expect(gate.spend).not.toHaveBeenCalled();
     expect(fake.evaluate).not.toHaveBeenCalled();
   });
 
   it("is locked when no hint is left", async () => {
     const snap = await myTurn();
     const fake: ChunkedEvaluator = { cancel: () => {}, evaluate: jest.fn() };
-    let result: Evaluation | "locked" | null = null;
+    let result: TrainerState = null;
     function Probe() {
-      result = useTrainer(snap, true, () => fake, () => false);
+      result = useTrainer(snap, true, { evaluatorFactory: () => fake, gate: { left: 0, spend: () => false } }).state;
       return null;
     }
     await act(async () => {

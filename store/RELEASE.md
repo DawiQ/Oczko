@@ -8,7 +8,7 @@
 - [x] Nazwa „Oczko — gra w karty”, bundle id / package `com.dawikk.oczko`
       (`app.json`).
 - [x] Expo SDK 58, React Native 0.88 (New Architecture), `expo-dev-client`.
-- [x] `version` 1.0.0, Android `versionCode` 1 (podbijaj przy każdym
+- [x] `version` i Android `versionCode`: aktualne w `app.json` (podbijaj przy każdym
       wydaniu; EAS `autoIncrement` w profilu `production`).
 - [x] Uprawnienia: iOS `NSLocalNetworkUsageDescription`,
       `NSBonjourServices` (`_oczko._tcp`), aparat (tylko skan QR stołu);

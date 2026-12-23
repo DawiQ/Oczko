@@ -31,17 +31,51 @@ function enqueue(op: () => Promise<void>): Promise<void> {
   return pending;
 }
 
-/** Read JSON; anything missing, corrupt or failing `valid` yields null. */
-export async function readJSON<T>(kv: KV, key: string, valid: (x: unknown) => x is T): Promise<T | null> {
+/** Read JSON for an update: missing, corrupt or refused by `valid` → null, but
+ *  a storage that could not be read throws (nobody knows what is there, so
+ *  nothing may be written over it). */
+export async function readForUpdate<T>(kv: KV, key: string, valid: (x: unknown) => x is T): Promise<T | null> {
+  await pending;
+  // A busy storage often answers the second time.
+  const raw = await kv.get(key).catch(() => kv.get(key));
+  if (raw == null) return null;
   try {
-    await pending;
-    const raw = await kv.get(key);
-    if (raw == null) return null;
     const parsed: unknown = JSON.parse(raw);
     return valid(parsed) ? parsed : null;
   } catch {
     return null;
   }
+}
+
+/** Read JSON; anything missing, corrupt, unreadable or failing `valid` yields null. */
+export async function readJSON<T>(kv: KV, key: string, valid: (x: unknown) => x is T): Promise<T | null> {
+  try {
+    return await readForUpdate(kv, key, valid);
+  } catch {
+    return null;
+  }
+}
+
+/** Read-modify-write, one after another: two quick updates never lose one
+ *  another, and an unreadable storage is never overwritten (null: not saved). */
+export function updater<T>(load: (kv: KV) => Promise<T>, save: (kv: KV, x: T) => Promise<void>): (kv: KV, f: (x: T) => T) => Promise<T | null> {
+  let chain: Promise<unknown> = Promise.resolve();
+  return (kv, f) => {
+    const next = chain.then(async () => {
+      let now: T;
+      try {
+        now = await load(kv);
+      } catch (e) {
+        console.warn("storage: could not read, nothing changed", e);
+        return null;
+      }
+      const x = f(now);
+      await save(kv, x);
+      return x;
+    });
+    chain = next.catch(() => {});
+    return next;
+  };
 }
 
 export function writeJSON(kv: KV, key: string, value: unknown): Promise<void> {

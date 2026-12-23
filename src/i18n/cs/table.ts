@@ -93,7 +93,7 @@ export const table: typeof pl.table = {
     firstTurn: "„Ještě“ bere kartu, „Stačí“ končí tah. Bod dostane, kdo je nejblíž 21.",
     first21: "Máš 21 — výš to nejde. Řekni „Stačí“.",
     firstBust: "Přes: víc než 21 prohrává. Od 17 výš je každá další karta velké riziko.",
-    bank: "Hra s bankéřem: každý hraje jen s bankem, bank hraje poslední a vyhrává remízy.",
+    bank: "Hra s bankéřem: každý hraje jen s bankem a bank hraje poslední.",
     persian: "Dvě esa vyhrávají nad vším.",
   } as Record<HintId, string>,
   hintOk: "OK",
@@ -176,6 +176,9 @@ export const table: typeof pl.table = {
     lockedLabel: "Dnešní rady jsou vyčerpané. Víc v Oczko Pro",
     lockedTitle: "Trenér · dnešní rady vyčerpané",
     lockedMore: "Víc: Oczko Pro nebo reklama v nastavení (mimo kolo).",
+    /** Without Oczko Pro a hint is asked for (one of the day's). */
+    ask: "Ukázat radu",
+    askLeft: (left: number) => `Trenér · dnes zbývá: ${left}`,
     computingLabel: "Trenér počítá šance",
     computing: "Trenér · počítám šance…",
     label: (bust: string, stand: string, hit: string, hitBest: boolean) =>

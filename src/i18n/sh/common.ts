@@ -55,6 +55,8 @@ export const cards: typeof pl.cards = {
 };
 
 export const ui: typeof pl.ui = {
+  /** The screen after an unexpected error. */
+  crash: { title: "Nešto je pošlo po zlu", text: "Partija i statistika su sačuvane. Vrati se na početak i pokušaj ponovo." },
   sheetHandle: "Promijeni visinu panela",
   sheetHint: "Povuci gore ili dolje, ili dodirni za promjenu visine",
   sheetUp: "Više",

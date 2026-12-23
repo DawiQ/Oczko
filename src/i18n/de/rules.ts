@@ -120,7 +120,7 @@ export const rules: typeof pl.rules = {
     ],
     houseVariants: "Hausvarianten",
     houseVariantsTexts: [
-      "Werte der Bilder (B, D, K), ein Stapel mit 52, 32 oder 24 Karten, das Ass als 11 oder als 1 oder 11, Feuer ja oder nein, eine oder zwei Startkarten, ein Kartenlimit, Regeln für Unentschieden und Bank.",
+      "Werte der Bilder (B, D, K), ein Stapel mit 52, 36, 32 oder 24 Karten, das Ass als 11 oder als 1 oder 11, Feuer ja oder nein, eine oder zwei Startkarten, ein Kartenlimit, Regeln für Unentschieden und Bank.",
       "All das stellst du unter „Deine Hausregeln“ ein — und bei jedem neuen Spiel.",
     ],
     examples: {

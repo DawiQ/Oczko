@@ -1,4 +1,5 @@
 // The history of matches: newest first, export as JSON, open a replay.
+import { useState } from "react";
 import { FlatList, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import { pl, useStrings, type Strings } from "../i18n";
@@ -17,7 +18,7 @@ export function shortDate(ms: number): string {
 
 export function recordTitle(r: HistoryRecord, s: Strings = pl): string {
   const t = s.history.list;
-  if (r.winner === null) return t.aborted;
+  if (r.winner === null) return t.draw;
   return r.winner === r.me ? t.mine : t.wins(r.setup.seats[r.winner].name);
 }
 
@@ -52,9 +53,11 @@ export function HistoryScreen({
   const t = str.history.list;
   const shown = records.slice(0, limit);
   const locked = records.length - shown.length;
+  const [failed, setFailed] = useState(false);
   const doExport = () => {
     if (!canExport) return onExportLocked?.();
-    void Share.share({ title: t.shareTitle, message: exportHistory(shown) }).catch(() => {});
+    setFailed(false);
+    void Share.share({ title: t.shareTitle, message: exportHistory(shown) }).catch(() => setFailed(true));
   };
   return (
     <View style={s.screen}>
@@ -69,6 +72,11 @@ export function HistoryScreen({
           ) : undefined
         }
       />
+      {failed && (
+        <Text style={s.failed} accessibilityLiveRegion="polite">
+          {t.exportFailed}
+        </Text>
+      )}
       <FlatList
         data={shown}
         keyExtractor={(r) => r.id}
@@ -108,6 +116,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: P.bg },
   list: { paddingHorizontal: 16, paddingBottom: 24, gap: 8 },
   empty: { color: P.muted, fontSize: 14, textAlign: "center", marginTop: 40, paddingHorizontal: 24 },
+  failed: { color: P.danger, fontSize: 13, paddingHorizontal: 16, paddingBottom: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: P.surface, borderRadius: 16, borderWidth: 1, borderColor: P.line, padding: 12, minHeight: 60 },
   score: { width: 40, height: 40, borderRadius: 20, backgroundColor: P.surface2, alignItems: "center", justifyContent: "center" },
   scoreText: { color: P.text, fontFamily: DISPLAY, fontSize: 17 },

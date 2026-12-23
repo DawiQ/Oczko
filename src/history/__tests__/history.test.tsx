@@ -9,7 +9,7 @@ import { GameController, type RoundEndInfo } from "../../game/GameController";
 import { INSTANT } from "../../game/pace";
 import { makeSetup } from "../../game/setup";
 import { memoryKV } from "../../storage/kv";
-import { addRecord, exportHistory, HISTORY_KEY, loadHistory, MAX_HISTORY, updateRecord } from "../../storage/history";
+import { addRecord, exportHistory, HISTORY_KEY, HISTORY_KEY_V1, loadHistory, MAX_HISTORY, packDecisions, unpackDecisions, updateRecord } from "../../storage/history";
 import { analyze, grade, GOOD_LOSS, myDecisions, RISKY_LOSS, summarize } from "../analysis";
 import { buildRecord, looksLikeRecord, replay, replayMatches, type HistoryRecord } from "../record";
 import { HistoryScreen } from "../HistoryScreen";
@@ -56,7 +56,7 @@ describe("history record", () => {
     const rec = await playedRecord({ ...DEFAULT_RULES, target: 3 });
     const old = JSON.parse(JSON.stringify(rec));
     old.setup.rules.persian = true;
-    const kv = memoryKV({ [HISTORY_KEY]: JSON.stringify({ v: 1, records: [old] }) });
+    const kv = memoryKV({ [HISTORY_KEY_V1]: JSON.stringify({ v: 1, records: [old] }) });
     const [back] = await loadHistory(kv);
     expect(back.setup.rules.persian).toBe("wins");
     expect(replayMatches(back)).toBe(true);
@@ -109,6 +109,15 @@ describe("grading decisions", () => {
     expect(s.best).toBe(mine.filter((d) => d.action === "stand").length);
     expect(await analyze(rec, frames, async () => null)).toBe(mine.length ? null : []);
   });
+
+  it("does not grade forced moves (the bank drawing to 17)", async () => {
+    const rec = await playedRecord({ ...PRESETS.bank, bankTo17: true, target: 4 });
+    const frames = replay(rec);
+    if ("error" in frames) throw new Error(frames.error);
+    const mine = myDecisions(rec, frames);
+    expect(mine.every((d) => d.view.legal.length > 1)).toBe(true);
+    expect(mine.length).toBeLessThan(rec.decisions.filter((d) => d.seat === rec.me).length);
+  });
 });
 
 describe("history storage", () => {
@@ -127,6 +136,48 @@ describe("history storage", () => {
     await kv.set(HISTORY_KEY, JSON.stringify(raw));
     expect(await loadHistory(kv)).toHaveLength(MAX_HISTORY - 1);
     expect(JSON.parse(exportHistory(all.slice(0, 2))).records).toHaveLength(2);
+  });
+
+  it("packs the decisions (rounds without one too) and refuses anything else", () => {
+    const ds = [
+      { round: 1, seat: 0, action: "hit" as const },
+      { round: 1, seat: 7, action: "stand" as const },
+      { round: 4, seat: 2, action: "hit" as const },
+    ];
+    expect(packDecisions(ds)).toBe("0h7s|||2h");
+    expect(unpackDecisions("0h7s|||2h")).toEqual(ds);
+    expect(unpackDecisions("")).toEqual([]);
+    for (const bad of ["0x", "h0", "0h7", 5, null, [{ round: 1 }]]) expect(unpackDecisions(bad)).toBeNull();
+  });
+
+  it("moves the old history over, together with the new match", async () => {
+    const rec = await playedRecord({ ...DEFAULT_RULES, target: 2 });
+    const kv = memoryKV({ [HISTORY_KEY_V1]: JSON.stringify({ v: 1, records: [{ ...rec, id: "old" }] }) });
+    await addRecord(kv, { ...rec, id: "new" });
+    expect((await loadHistory(kv)).map((r) => r.id)).toEqual(["new", "old"]);
+    expect((await loadHistory(kv)).every(replayMatches)).toBe(true);
+    expect(await kv.get(HISTORY_KEY_V1)).toBeNull();
+  });
+
+  it("goes on when the old entry is too big to read; keeps it when the new one cannot be written", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const rec = await playedRecord({ ...DEFAULT_RULES, target: 2 });
+    const kv = memoryKV({ [HISTORY_KEY_V1]: JSON.stringify({ v: 1, records: [{ ...rec, id: "old" }] }) });
+    await addRecord({ ...kv, get: (k) => (k === HISTORY_KEY_V1 ? Promise.reject(new Error("Row too big")) : kv.get(k)) }, { ...rec, id: "new" });
+    expect(JSON.parse((await kv.get(HISTORY_KEY))!).records.map((r: { id: string }) => r.id)).toEqual(["new"]);
+    const full = memoryKV({ [HISTORY_KEY_V1]: JSON.stringify({ v: 1, records: [{ ...rec, id: "old" }] }) });
+    await addRecord({ ...full, set: () => Promise.reject(new Error("disk full")) }, { ...rec, id: "new" });
+    expect(await full.get(HISTORY_KEY_V1)).not.toBeNull();
+    warn.mockRestore();
+  });
+
+  it("50 long matches at a table of 8 stay far below Android's 2 MB per entry", async () => {
+    const rec = await playedRecord({ ...DEFAULT_RULES, target: 2 });
+    // 60 rounds, 8 seats, 3 decisions each; every decision of mine analysed.
+    const decisions = Array.from({ length: 60 * 24 }, (_, i) => ({ round: 1 + Math.floor(i / 24), seat: Math.floor((i % 24) / 3), action: i % 3 === 2 ? ("stand" as const) : ("hit" as const) }));
+    const analysis = decisions.flatMap((d, index) => (d.seat === 0 ? [{ index, grade: "mistake" as const, standWin: 0.123456789, hitWin: 0.987654321 }] : []));
+    const big = Array.from({ length: MAX_HISTORY }, (_, i) => ({ ...rec, id: `r${i}`, decisions, analysis }));
+    expect(exportHistory(big).length).toBeLessThan(1_000_000);
   });
 });
 
@@ -204,5 +255,24 @@ describe("replay edge cases", () => {
       return;
     }
     throw new Error("no such seed");
+  });
+});
+
+describe("the replay's seek bar", () => {
+  it("moves by touch and by a screen reader", async () => {
+    const rec = await playedRecord({ ...DEFAULT_RULES, target: 2 });
+    let r!: ReactTestRenderer;
+    await act(async () => {
+      r = create(<ReplayScreen record={rec} onBack={jest.fn()} onAnalysed={jest.fn()} evaluate={async () => null} />);
+    });
+    const bar = () => r.root.findAll((n) => n.props.accessibilityRole === "adjustable" && typeof n.props.onResponderMove === "function")[0].props;
+    const max = bar().accessibilityValue.max;
+    await act(async () => bar().onLayout({ nativeEvent: { layout: { width: 200 } } }));
+    await act(async () => bar().onResponderMove({ nativeEvent: { locationX: 100 } }));
+    expect(bar().accessibilityValue.now).toBe(Math.round(max / 2));
+    await act(async () => bar().onResponderMove({ nativeEvent: { locationX: 900 } }));
+    expect(bar().accessibilityValue.now).toBe(max);
+    await act(async () => bar().onAccessibilityAction({ nativeEvent: { actionName: "decrement" } }));
+    expect(bar().accessibilityValue.now).toBe(max - 1);
   });
 });

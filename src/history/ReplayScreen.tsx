@@ -9,15 +9,16 @@ import type { SeatView } from "../engine/view";
 import { personaById } from "../ai/personas";
 import { useStrings, type Strings } from "../i18n";
 import { Button3D } from "../ui/Button3D";
-import { CardFace } from "../ui/cards";
 import { DISPLAY } from "../ui/fonts";
 import { Header } from "../ui/Header";
 import { P } from "../ui/palette";
+import { CardRow } from "../table/CardRow";
 import { Portrait } from "../ui/Portrait";
 import { analyze, summarize, type Grade } from "./analysis";
 import { recordTitle } from "./HistoryScreen";
 import { replay, type Frame, type HistoryRecord } from "./record";
 
+const KNOB = 18;
 const GRADE_COLOR: Record<Grade, string> = { best: P.ok, good: "#B9D86A", risky: "#F0B44C", mistake: P.danger };
 
 function frameText(r: HistoryRecord, f: Frame, s: Strings): string {
@@ -78,7 +79,6 @@ export function ReplayScreen({
   const round = f.match.round;
   const roundStarts = frames.flatMap((x, k) => (x.decision === null ? [k] : []));
   const mine = f.index !== null && f.decision?.seat === record.me ? analysis?.find((a) => a.index === f.index) : undefined;
-  const seek = (e: GestureResponderEvent, width: number) => setI(Math.max(0, Math.min(n - 1, Math.round((e.nativeEvent.locationX / width) * (n - 1)))));
 
   const runAnalysis = async () => {
     if (!spendAnalysis()) return onAnalyseLocked?.();
@@ -132,11 +132,7 @@ export function ReplayScreen({
                     </Text>
                   )}
                 </View>
-                <View style={s.hand}>
-                  {hand.map((c, j) => (
-                    <CardFace key={c} card={c} size="sm" style={{ marginLeft: j ? -10 : 0 }} />
-                  ))}
-                </View>
+                <CardRow cards={hand} />
                 <Text style={[s.total, v.bust && { color: P.danger }, special !== null && { color: P.accent }]}>{v.persian ? "AA" : v.total}</Text>
                 <Text style={s.points}>{f.match.scores[k]}</Text>
               </View>
@@ -153,7 +149,7 @@ export function ReplayScreen({
           )}
         </View>
 
-        <SeekBar value={i} max={n - 1} label={t.progress} onSeek={seek} />
+        <SeekBar value={i} max={n - 1} label={t.progress} onSeek={setI} />
         <View style={s.controls}>
           <Ctl label="◀" a11y={t.prev} onPress={() => setI(Math.max(0, i - 1))} disabled={i === 0} />
           <Ctl label={isPlaying ? "❚❚" : "▶︎"} a11y={isPlaying ? t.pause : t.play} onPress={() => (atEnd ? (setI(0), setPlaying(true)) : setPlaying(!playing))} />
@@ -173,21 +169,33 @@ export function ReplayScreen({
   );
 }
 
-function SeekBar({ value, max, label, onSeek }: { value: number; max: number; label: string; onSeek: (e: GestureResponderEvent, width: number) => void }) {
+/** The replay's position: tap or drag; screen readers move it by one. */
+function SeekBar({ value, max, label, onSeek }: { value: number; max: number; label: string; onSeek: (i: number) => void }) {
   const [w, setW] = useState(1);
+  const clamp = (i: number) => Math.max(0, Math.min(max, i));
+  const at = (e: GestureResponderEvent) => onSeek(clamp(Math.round((e.nativeEvent.locationX / w) * max)));
   return (
-    <Pressable
-      onLayout={(e) => setW(e.nativeEvent.layout.width)}
-      onPress={(e) => onSeek(e, w)}
+    <View
+      onLayout={(e) => setW(Math.max(1, e.nativeEvent.layout.width))}
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
+      onResponderTerminationRequest={() => false}
+      onResponderGrant={at}
+      onResponderMove={at}
       style={s.seek}
+      accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max, now: value }}
+      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+      onAccessibilityAction={(e) => onSeek(clamp(value + (e.nativeEvent.actionName === "increment" ? 1 : -1)))}
     >
-      <View style={s.seekTrack}>
+      {/* Not touchable, so that locationX counts from the bar's edge. */}
+      <View style={s.seekTrack} pointerEvents="none">
         <View style={[s.seekFill, { width: `${max ? (value / max) * 100 : 0}%` }]} />
       </View>
-    </Pressable>
+      <View style={[s.knob, { left: max ? (value / max) * (w - KNOB) : 0 }]} pointerEvents="none" />
+    </View>
   );
 }
 
@@ -213,7 +221,6 @@ const s = StyleSheet.create({
   name: { width: 70 },
   nameText: { color: P.feltText, fontSize: 12.5, fontWeight: "700" },
   special: { color: P.accent, fontSize: 10.5, fontWeight: "700" },
-  hand: { flex: 1, flexDirection: "row" },
   total: { width: 30, textAlign: "right", color: P.text, fontFamily: DISPLAY, fontSize: 16 },
   points: { width: 26, textAlign: "right", color: P.feltMuted, fontSize: 12, fontWeight: "700" },
   caption: { backgroundColor: P.surface, borderRadius: 14, padding: 12, gap: 4, borderWidth: 1, borderColor: P.line },
@@ -221,6 +228,7 @@ const s = StyleSheet.create({
   grade: { fontSize: 12.5, fontWeight: "700" },
   seek: { height: 44, justifyContent: "center" },
   seekTrack: { height: 8, borderRadius: 4, backgroundColor: P.surface2, overflow: "hidden" },
+  knob: { position: "absolute", width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: P.text },
   seekFill: { height: 8, backgroundColor: P.accent },
   controls: { flexDirection: "row", justifyContent: "center", gap: 18 },
   ctl: { width: 56, height: 48, borderRadius: 14, backgroundColor: P.surface2, alignItems: "center", justifyContent: "center" },

@@ -7,13 +7,13 @@ import { personaById, type PersonaId } from "../ai/personas";
 import { decideAsync, type PolicySpec } from "../ai/policies";
 import { matchApply, newMatch, nextRound as engineNextRound, type MatchState } from "../engine/match";
 import { makeRng, splitmix32, type Rng } from "../engine/rng";
-import { legal, type Action, type RoundEvent } from "../engine/round";
+import { legal, type Action, type RoundEvent, type SeatStatus } from "../engine/round";
 import { handValue } from "../engine/score";
 import { eventsFor, viewFor, type OtherSeat, type SeatView } from "../engine/view";
 import { PACES, type Pace } from "./pace";
 import type { GameError, GameSnapshot, Phase, SeatInfo, TableGame } from "./TableGame";
 import { ENGINE_VERSION } from "../engine/version";
-import type { GameSetup } from "./setup";
+import { matchIsOver, type GameSetup } from "./setup";
 
 export interface Decision {
   round: number;
@@ -86,6 +86,12 @@ export class GameController implements TableGame {
   private dealing = false;
   private thinking: number | null = null;
   private fast = false;
+  /** A hidden fura that ended a hand by itself: the others see the card first
+   *  and "Starczy" only after the pause a real one takes — together they would
+   *  give the fura away. `from`: the first event kept from them. */
+  private held: { seat: number; from: number } | null = null;
+  /** "Perskie oczko!" was just announced: the bots wait until it is shown. */
+  private celebrate = false;
 
   private gen = 0;
   private running = false;
@@ -144,8 +150,9 @@ export class GameController implements TableGame {
   /** A move of a person's seat (local or remote). */
   act(seat: number, action: Action): GameError | null {
     if (this.disposed) return "disposed";
-    if (this.match.winner !== null) return "match-over";
+    if (this.over()) return "match-over";
     if (this.match.round.result) return "round-over";
+    if (this.held) return "not-your-turn"; // the hand before is not over for the table yet
     if (this.match.round.turn !== seat || this.setup.seats[seat]?.kind === "bot") return "not-your-turn";
     const err = this.applyMove(seat, action);
     if (err) return err;
@@ -155,7 +162,7 @@ export class GameController implements TableGame {
 
   nextRound = (): GameError | null => {
     if (this.disposed) return "disposed";
-    if (this.match.winner !== null) return "match-over";
+    if (this.over()) return "match-over";
     if (!this.match.round.result || !this.showdownDone) return "round-not-over";
     const n = engineNextRound(this.match);
     if ("error" in n) return n.error === "match-over" ? "match-over" : "round-not-over";
@@ -178,7 +185,7 @@ export class GameController implements TableGame {
 
   rematch = (): GameError | null => {
     if (this.disposed) return "disposed";
-    if (!(this.match.winner !== null && this.showdownDone)) return "round-not-over";
+    if (!(this.over() && this.showdownDone)) return "round-not-over";
     const n = this.setup.seats.length;
     this.setup = { ...this.setup, seed: splitmix32(this.setup.seed + 0x9e3779b9), first: (this.setup.first + 1) % n };
     this.begin();
@@ -252,6 +259,8 @@ export class GameController implements TableGame {
     this.fast = false;
     this.dealing = true;
     this.thinking = null;
+    this.held = null;
+    this.celebrate = false;
     this.events = [];
     this.take(this.match.round.log);
   }
@@ -268,6 +277,15 @@ export class GameController implements TableGame {
   private myDone(): boolean {
     const st = this.match.round.status[this.me];
     return st !== "waiting" && st !== "playing";
+  }
+
+  private over(): boolean {
+    return matchIsOver(this.setup, this.match);
+  }
+
+  /** A bot's pause before its move. */
+  private botPause(): number {
+    return this.fast ? 0 : this.myDone() ? this.pace.fastDelayMs : this.pace.botDelayMs;
   }
 
   private sleep(ms: number): Promise<void> {
@@ -287,7 +305,26 @@ export class GameController implements TableGame {
           if (g !== this.gen) return;
           this.dealing = false;
         }
+        if (this.held) {
+          const bot = this.setup.seats[this.held.seat].kind === "bot";
+          if (bot) this.thinking = this.held.seat;
+          this.emit();
+          // A person's "Starczy" has no fixed rhythm: vary the pause.
+          await this.sleep(this.botPause() * (bot ? 1 : 1 + Math.random()));
+          if (g !== this.gen) return;
+          this.held = null;
+          this.thinking = null;
+        }
         const m = this.match;
+        if (this.celebrate) {
+          this.celebrate = false;
+          // A person on the move is not kept waiting.
+          if (m.round.result || this.setup.seats[m.round.turn!].kind === "bot") {
+            this.emit();
+            await this.sleep(this.fast ? 0 : this.pace.persianDelayMs);
+            if (g !== this.gen) return;
+          }
+        }
         if (m.round.result) {
           if (!this.showdownDone) {
             if (!(await this.showdown(g))) return;
@@ -306,7 +343,7 @@ export class GameController implements TableGame {
         }
         this.thinking = seat;
         this.emit();
-        await this.sleep(this.fast ? 0 : this.myDone() ? this.pace.fastDelayMs : this.pace.botDelayMs);
+        await this.sleep(this.botPause());
         if (g !== this.gen) return;
         const spec = personaById(who.persona)?.policy ?? { kind: "threshold", t: 17 };
         let d: { action: Action; rng: Rng } | null;
@@ -358,20 +395,26 @@ export class GameController implements TableGame {
    *  furas become visible now, the final reveals wait for the showdown. */
   private take(batch: readonly RoundEvent[]): void {
     const ends = batch.some((e) => e.t === "result");
-    const mine = batch;
-    if (!ends) for (const e of mine) if (e.t === "reveal") this.visible[e.seat] = true;
+    let shown = batch;
     if (ends) {
       // Reveals before the end-of-round block belong to furas shown at once.
-      let i = mine.length - 1;
-      while (i >= 0 && (mine[i].t === "reveal" || mine[i].t === "result")) i--;
-      for (let k = 0; k <= i; k++) if (mine[k].t === "reveal") this.visible[(mine[k] as { seat: number }).seat] = true;
-      this.events = [];
-      for (const e of mine.slice(0, i + 1)) this.push(e);
-    } else {
-      this.events = [];
-      for (const e of mine) this.push(e);
+      let i = batch.length - 1;
+      while (i >= 0 && (batch[i].t === "reveal" || batch[i].t === "result")) i--;
+      shown = batch.slice(0, i + 1);
+    }
+    this.events = [];
+    for (const e of shown) {
+      if (e.t === "reveal") this.visible[e.seat] = true;
+      if (e.t === "persian") this.celebrate = true;
+      if (e.t === "bust" && !ends && !this.match.rules.bustRevealed && this.watched(e.seat)) this.held = { seat: e.seat, from: this.eventId + 1 };
+      this.push(e);
     }
     this.emit();
+  }
+
+  /** Is another person at the table (somebody to keep a hidden fura from)? */
+  private watched(seat: number): boolean {
+    return this.setup.seats.some((s, i) => i !== seat && s.kind !== "bot");
   }
 
   private push(event: RoundEvent): void {
@@ -389,7 +432,7 @@ export class GameController implements TableGame {
     if (this.setup.mode !== "training") {
       try {
         this.deps.onRoundEnd?.(info);
-        if (this.match.winner !== null) this.deps.onMatchEnd?.(info);
+        if (this.over()) this.deps.onMatchEnd?.(info);
       } catch (e) {
         this.deps.onEngineError?.(e);
       }
@@ -444,8 +487,9 @@ export class GameController implements TableGame {
 
   private phase(viewer: number): Phase {
     const r = this.match.round;
-    if (r.result) return !this.showdownDone ? "showdown" : this.match.winner !== null ? "matchEnd" : "roundEnd";
+    if (r.result) return !this.showdownDone ? "showdown" : this.over() ? "matchEnd" : "roundEnd";
     if (this.dealing) return "dealing";
+    if (this.held) return "othersTurn"; // never the bank's: it plays last, its fura ends the round
     if (r.turn === viewer) return "myTurn";
     return r.turn === r.bank ? "bankTurn" : "othersTurn";
   }
@@ -460,9 +504,14 @@ export class GameController implements TableGame {
     // Points of a round count once its hands are all shown.
     const scores = done || !r.result ? m.scores.slice() : m.scores.map((s, i) => s - r.result!.points[i]);
     const shown = (i: number) => i === me || this.visible[i];
-    const raw = viewFor(m, me);
+    // While a hidden fura is held back, the table still looks as if that seat were thinking.
+    const held = this.held !== null && this.held.seat !== me ? this.held : null;
+    const seen = (seat: number, status: SeatStatus): SeatStatus =>
+      held === null ? status : seat === held.seat ? "playing" : seat === r.turn ? "waiting" : status;
+    const engine = viewFor(m, me);
+    const raw: SeatView = held ? { ...engine, turn: held.seat, legal: [], myStatus: seen(me, engine.myStatus) } : engine;
     const others: OtherSeat[] = raw.others.map((o) => {
-      const status = o.status === "bust" && !shown(o.seat) ? ("stood" as const) : o.status;
+      const status = seen(o.seat, o.status === "bust" && !shown(o.seat) ? "stood" : o.status);
       return shown(o.seat) ? { ...o, status, hand: r.hands[o.seat].slice() } : { seat: o.seat, cards: o.cards, status, persian: o.persian };
     });
     const view: SeatView = {
@@ -503,7 +552,7 @@ export class GameController implements TableGame {
       roundNo: m.roundNo,
       view,
       seats,
-      lastEvents: this.events.map(({ id, event }) => ({ id, event: eventsFor([event], me, r)[0] })),
+      lastEvents: this.events.filter((e) => !held || e.id < held.from).map(({ id, event }) => ({ id, event: eventsFor([event], me, r)[0] })),
       result: done ? r.result : null,
       scores,
       target: m.rules.target,

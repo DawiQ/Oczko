@@ -5,7 +5,7 @@ import { validateRules, type Rules } from "../engine/rules";
 import type { RoundState } from "../engine/round";
 import { ENGINE_VERSION } from "../engine/version";
 import type { SavedGame } from "../game/GameController";
-import { looksLikeSetup } from "../game/setup";
+import { looksLikeSetup, matchIsOver } from "../game/setup";
 import { readJSON, removeKey, writeJSON, type KV } from "./kv";
 
 export const SAVE_KEY = "oczko.save.v1";
@@ -60,7 +60,7 @@ export function looksLikeSavedGame(x: unknown): x is SavedGame {
 
 /** A saved game that can be continued (the match is not over, or its last
  *  round was not shown and recorded yet). */
-export const isResumable = (s: SavedGame | null): s is SavedGame => !!s && (s.match.winner === null || !s.shown);
+export const isResumable = (s: SavedGame | null): s is SavedGame => !!s && (!matchIsOver(s.setup, s.match) || !s.shown);
 
 /** Rules as the engine reads them now (a save from before version 1.1 has
  *  the two-aces rule as a boolean). */

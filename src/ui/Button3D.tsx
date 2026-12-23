@@ -6,10 +6,12 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import { DISPLAY } from "./fonts";
 import { P } from "./palette";
 
-export type Button3DTone = "accent" | "dark" | "off";
+/** "plain": ivory — two equal choices on the wooden rail, none suggested. */
+export type Button3DTone = "accent" | "plain" | "dark" | "off";
 
 export const TONES: Record<Button3DTone, { face: string; base: string; text: string }> = {
   accent: { face: P.accent, base: P.accentDark, text: P.onAccent },
+  plain: { face: "#F3E7D3", base: "#B79F7F", text: "#2B190B" },
   dark: { face: "#22313F", base: "#121C26", text: P.text },
   off: { face: "#2A3A4B", base: "#18222D", text: P.muted },
 };
@@ -66,6 +68,7 @@ export function Button3D({
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.75}
+            maxFontSizeMultiplier={1.3}
           >
             {label}
           </Text>

@@ -7,6 +7,7 @@ import { cardOf, LOWEST_RANK, rankOf } from "../engine/cards";
 import type { Rules } from "../engine/rules";
 import { handValue } from "../engine/score";
 import { useStrings, type Strings } from "../i18n";
+import { covered } from "../ui/a11y";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button3D } from "../ui/Button3D";
 import { CardFace } from "../ui/cards";
@@ -62,9 +63,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 const T = ({ children }: { children: string }) => <Text style={s.p}>{children}</Text>;
 
-export function RulesScreen({ rules, onTutorial, onBack }: { rules: Rules; onTutorial: () => void; onBack?: () => void }) {
+export function RulesScreen({ rules, onTutorial, onBack }: { rules: Rules; /** Absent over a table: no way into the tutorial from there. */ onTutorial?: () => void; onBack?: () => void }) {
   const str = useStrings();
   const t = str.rules.screen;
+  const e = str.rules.editor;
   const [licenses, setLicenses] = useState(false);
   const L = str.cards.rankLetters;
   const [topic, setTopic] = useState<Topic>(rules.mode);
@@ -77,79 +79,86 @@ export function RulesScreen({ rules, onTutorial, onBack }: { rules: Rules; onTut
   ];
   return (
     <View style={s.screen}>
-      <Header title={t.title} onBack={onBack} />
-      <ScrollView contentContainerStyle={s.content}>
-        <Segmented
-          label={t.topic}
-          value={topic}
-          onChange={setTopic}
-          options={[
-            { value: "family", label: str.rules.modes.family },
-            { value: "bank", label: str.rules.modes.bank },
-            { value: "variants", label: t.variants },
-          ]}
-        />
-        {topic === "family" && (
-          <>
-            <Section title={t.goal}>
-              <T>{t.goalText}</T>
-            </Section>
-            <Section title={t.flow}>
-              {t.flowTexts.map((p) => (
-                <T key={p}>{p}</T>
-              ))}
-            </Section>
-          </>
-        )}
-        {topic === "bank" && (
-          <>
-            <Section title={t.banker}>
-              {t.bankerTexts.map((p) => (
-                <T key={p}>{p}</T>
-              ))}
-            </Section>
-          </>
-        )}
-        {topic === "variants" && (
-          <Section title={t.houseVariants}>
-            {t.houseVariantsTexts.map((p) => (
-              <T key={p}>{p}</T>
-            ))}
-          </Section>
-        )}
-        <View style={s.panel}>
-          {examples(rules, str).map((e, i) => (
-            <View key={e.id} style={[s.example, i > 0 && s.sep]} accessible accessibilityLabel={t.exampleA11y(e.title, e.text)}>
-              <View style={s.cards}>
-                {e.cards.map((card, i) => (
-                  // Five cards overlap to fit the column (104 px, cards 30 px).
-                  <CardFace key={card} card={card} size="sm" style={{ marginLeft: i === 0 ? 0 : e.cards.length > 3 ? Math.floor((104 - 30 * e.cards.length) / (e.cards.length - 1)) : 3 }} />
+      <View style={{ flex: 1 }} {...covered(licenses)}>
+        <Header title={t.title} onBack={onBack} />
+        <ScrollView contentContainerStyle={s.content}>
+          <Segmented
+            label={t.topic}
+            value={topic}
+            onChange={setTopic}
+            options={[
+              { value: "family", label: str.rules.modes.family },
+              { value: "bank", label: str.rules.modes.bank },
+              { value: "variants", label: t.variants },
+            ]}
+          />
+          {topic === "family" && (
+            <>
+              <Section title={t.goal}>
+                <T>{t.goalText}</T>
+              </Section>
+              <Section title={t.flow}>
+                {t.flowTexts.map((p) => (
+                  <T key={p}>{p}</T>
                 ))}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.exTitle}>{e.title}</Text>
-                <Text style={s.exText}>{e.text}</Text>
-              </View>
-              <Text style={[s.exValue, { color: e.color }]}>{e.value}</Text>
-            </View>
-          ))}
-        </View>
-        <Section title={t.cardValues}>
-          <View style={s.values}>
-            {values.map(([a, b]) => (
-              <View key={a} style={s.value} accessible accessibilityLabel={t.valueA11y(a, b)}>
-                <Text style={s.valueTop}>{a}</Text>
-                <Text style={s.valueSub}>{b}</Text>
+              </Section>
+            </>
+          )}
+          {topic === "bank" && (
+            <>
+              <Section title={t.banker}>
+                {t.bankerTexts.map((p) => (
+                  <T key={p}>{p}</T>
+                ))}
+              </Section>
+            </>
+          )}
+          {topic === "variants" && (
+            <Section title={t.houseVariants}>
+              {[
+                ...t.houseVariantsTexts,
+                `${e.bankTo17}: ${e.bankTo17Sub}.`,
+                `${e.pontoon}: ${e.pontoonSub}.`,
+                `${e.fiveCardTrick}: ${e.fiveCardTrickSub}.`,
+              ].map((p) => (
+                <T key={p}>{p}</T>
+              ))}
+            </Section>
+          )}
+          <View style={s.panel}>
+            {examples(rules, str).map((e, i) => (
+              <View key={e.id} style={[s.example, i > 0 && s.sep]} accessible accessibilityLabel={t.exampleA11y(e.title, e.text)}>
+                <View style={s.cards}>
+                  {e.cards.map((card, i) => (
+                    // Five cards overlap to fit the column (104 px, cards 30 px).
+                    <CardFace key={card} card={card} size="sm" style={{ marginLeft: i === 0 ? 0 : e.cards.length > 3 ? Math.floor((104 - 30 * e.cards.length) / (e.cards.length - 1)) : 3 }} />
+                  ))}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.exTitle}>{e.title}</Text>
+                  <Text style={s.exText}>{e.text}</Text>
+                </View>
+                <Text style={[s.exValue, { color: e.color }]}>{e.value}</Text>
               </View>
             ))}
           </View>
-          <Text style={s.small}>{t.yourSettings}</Text>
-        </Section>
-        <Button3D label={t.showExample} tone="dark" height={48} onPress={onTutorial} />
-        <Pressable style={s.licensesLink} onPress={() => setLicenses(true)} accessibilityRole="button" accessibilityLabel={t.licenses}>
-          <Text style={s.licensesText}>{t.licenses}</Text>
-        </Pressable>
-      </ScrollView>
+          <Section title={t.cardValues}>
+            <View style={s.values}>
+              {values.map(([a, b]) => (
+                <View key={a} style={s.value} accessible accessibilityLabel={t.valueA11y(a, b)}>
+                  <Text style={s.valueTop}>{a}</Text>
+                  <Text style={s.valueSub}>{b}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={s.small}>{t.yourSettings}</Text>
+          </Section>
+          {onTutorial && <Button3D label={t.showExample} tone="dark" height={48} onPress={onTutorial} />}
+          <Pressable style={s.licensesLink} onPress={() => setLicenses(true)} accessibilityRole="button" accessibilityLabel={t.licenses}>
+            <Text style={s.licensesText}>{t.licenses}</Text>
+          </Pressable>
+        </ScrollView>
+      </View>
       {licenses && (
         <BottomSheet snapPoints={[560]} onClose={() => setLicenses(false)} accessibilityLabel={t.licenses} header={<Text style={s.licensesTitle}>{t.licenses}</Text>}>
           {FONT_LICENSES.map((x) => (

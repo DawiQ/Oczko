@@ -82,18 +82,18 @@ export const table = {
     /** The winning hand when it is two aces (otherwise its total). */
     persian: "perskie oczko",
     mine: "Punkt dla Ciebie",
-    mineSub: (how: string) => `Najbliżej 21: Ty z ${how}`,
+    mineSub: (how: string) => `Najbliżej 21: Ty (${how})`,
     one: (name: string) => `Punkt dla: ${name}`,
-    oneSub: (name: string, how: string) => `Najbliżej 21: ${name} z ${how}`,
+    oneSub: (name: string, how: string) => `Najbliżej 21: ${name} (${how})`,
     many: (names: string[]) => `Punkty dla: ${names.join(", ")}`,
-    tieSub: (how: string) => `Remis przy ${how}`,
+    tieSub: (how: string) => `Remis: ${how}`,
   },
   /** One-time tips. */
   hints: {
     firstTurn: "„Dobieram” bierze kartę, „Starczy” kończy ruch. Punkt dostaje wynik najbliżej 21.",
     first21: "Masz 21 — wyżej się nie da. Powiedz „Starczy”.",
     firstBust: "Fura: więcej niż 21 przegrywa. Przy 17 i więcej każda karta to spore ryzyko.",
-    bank: "Gra z bankierem: każdy gra tylko z bankiem, a bank rusza się ostatni i wygrywa remisy.",
+    bank: "Gra z bankierem: każdy gra tylko z bankiem, a bank rusza się ostatni.",
     persian: "Perskie oczko: dwa asy wygrywają ze wszystkim.",
   } as Record<HintId, string>,
   hintOk: "OK",
@@ -176,6 +176,9 @@ export const table = {
     lockedLabel: "Dzisiejsze podpowiedzi wykorzystane. Więcej w Oczko Pro",
     lockedTitle: "Trener · dzisiejsze podpowiedzi wykorzystane",
     lockedMore: "Więcej: Oczko Pro albo reklama w ustawieniach (poza rundą).",
+    /** Without Oczko Pro a hint is asked for (one of the day's). */
+    ask: "Pokaż podpowiedź",
+    askLeft: (left: number) => `Trener · dziś zostało: ${left}`,
     computingLabel: "Trener liczy szanse",
     computing: "Trener · liczę szanse…",
     label: (bust: string, stand: string, hit: string, hitBest: boolean) =>

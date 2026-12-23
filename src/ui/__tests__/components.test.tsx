@@ -8,6 +8,7 @@ import { Button3D } from "../Button3D";
 import { CardBack, CardFace, cardLabel, cardSpoken, rankLine } from "../cards";
 import { segmentRows } from "../controls";
 import { DialogProvider, useConfirm, type ConfirmOptions } from "../Dialog";
+import { ErrorBoundary } from "../ErrorBoundary";
 import { Header } from "../Header";
 import { Portrait, splitCopy } from "../Portrait";
 
@@ -196,5 +197,29 @@ describe("segmented rows", () => {
       [1, 2, 3],
       [4, 5, null],
     ]);
+  });
+});
+
+describe("ErrorBoundary", () => {
+  it("shows a way back instead of closing the app", async () => {
+    const quiet = [jest.spyOn(console, "error").mockImplementation(() => {}), jest.spyOn(console, "warn").mockImplementation(() => {})];
+    let broken = true;
+    function Screen() {
+      if (broken) throw new Error("boom");
+      return <Text>Lobby</Text>;
+    }
+    let r!: ReactTestRenderer;
+    await act(async () => {
+      r = create(
+        <ErrorBoundary>
+          <Screen />
+        </ErrorBoundary>
+      );
+    });
+    expect(JSON.stringify(r.toJSON())).toContain("Coś poszło nie tak");
+    broken = false;
+    await act(async () => r.root.findAll((n) => n.props.testID === "crash-back" && typeof n.props.onPress === "function")[0].props.onPress());
+    expect(JSON.stringify(r.toJSON())).toContain("Lobby");
+    quiet.forEach((x) => x.mockRestore());
   });
 });

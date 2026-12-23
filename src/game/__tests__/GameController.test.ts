@@ -1,11 +1,16 @@
 import { threshold } from "../../ai/policies";
-import type { Card } from "../../engine/cards";
+import { rankOf, type Card } from "../../engine/cards";
+import { newMatch } from "../../engine/match";
 import { makeRng } from "../../engine/rng";
 import { DEFAULT_RULES, PRESETS, type Rules } from "../../engine/rules";
 import { GameController, type ControllerDeps, type Decide, type RoundEndInfo, type SavedGame } from "../GameController";
 import { INSTANT } from "../pace";
 import { localizeSetup, makeSetup, type GameMode } from "../setup";
+import { buildRecord, replayMatches } from "../../history/record";
 import { DICTIONARIES } from "../../i18n";
+import { isResumable } from "../../storage/save";
+import { emptyStats, recordMatch } from "../../storage/stats";
+import { headline } from "../../table/texts";
 import type { GameSnapshot } from "../TableGame";
 
 /** Bots decide at once by a plain threshold (the evaluator is mocked away). */
@@ -153,7 +158,7 @@ describe("GameController", () => {
     base.game.dispose();
     // Seat 3 is the bank and deals: the person (seat 0) moves first.
     const setup = { ...base.setup, first: 3 };
-    const game = new GameController(setup, { ...base.deps, sleep: forever, pace: { botDelayMs: 800, fastDelayMs: 250, dealDelayMs: 0, revealDelayMs: 400 } });
+    const game = new GameController(setup, { ...base.deps, sleep: forever, pace: { botDelayMs: 800, fastDelayMs: 250, dealDelayMs: 0, revealDelayMs: 400, persianDelayMs: 0 } });
     await game.idle(); // the deal
     expect(game.getSnapshot().phase).toBe("myTurn");
     expect(game.getSnapshot().canSkip).toBe(false);
@@ -267,5 +272,144 @@ describe("names in the language in use", () => {
     expect(localizeSetup(setup, DICTIONARIES.pl)).toBe(setup);
     const lan = { ...setup, seats: setup.seats.map((x, i) => (i === 1 ? { kind: "remote" as const, name: "Kasia" } : x)) };
     expect(localizeSetup(lan, DICTIONARIES.en)).toBe(lan);
+  });
+});
+
+describe("one round (\"1 runda\")", () => {
+  it.each([
+    ["family", DEFAULT_RULES],
+    ["bank", PRESETS.bank],
+  ] as const)("%s: over after exactly one round, a tie at the top is a draw", async (_n, rules) => {
+    let draws = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const { game, matches, saves } = controller(rules, "single", {}, 4, seed);
+      const end = await playMatch(game);
+      expect(end.phase).toBe("matchEnd");
+      expect(end.roundNo).toBe(1);
+      expect(game.nextRound()).toBe("match-over");
+      expect(end.canRematch).toBe(true);
+      expect(matches).toHaveLength(1);
+      expect(isResumable(saves[saves.length - 1])).toBe(false); // nothing left to resume
+      if (end.winner === null) {
+        draws++;
+        const st = emptyStats();
+        expect(recordMatch(st, matches[0].match, 0, ["ola"])).toBe(st); // nobody's match
+        expect(replayMatches(buildRecord(matches[0], 1))).toBe(true);
+        expect(headline(end).title).not.toBe("");
+      }
+      game.dispose();
+    }
+    expect(draws).toBeGreaterThan(0);
+  });
+
+  it("a saved game from before (already in extra rounds) ends with its round", async () => {
+    const { deps, setup } = controller(DEFAULT_RULES, "single");
+    let m = newMatch({ ...DEFAULT_RULES, target: 1 }, 4, setup.seed, 0);
+    m = { ...m, roundNo: 3, scores: [1, 1, 0, 0] };
+    const saved: SavedGame = { v: 1, setup, match: m, roundStart: m, decisions: [], botRng: 1, engineVersion: 1, shown: false };
+    const end = await playMatch(new GameController(setup, deps, saved));
+    expect(end.phase).toBe("matchEnd");
+    expect(end.roundNo).toBe(3);
+  });
+});
+
+describe("a hidden fura (\"Furę widać od razu\" off)", () => {
+  const rules: Rules = { ...DEFAULT_RULES, bustRevealed: false };
+
+  /** What each step at the table looks like to `viewer`: the events of a seat that came together. */
+  async function steps(seed: number, viewer: number) {
+    const base = makeSetup(rules, ["ola", "marek", "hela"], "match", seed);
+    const setup = { ...base, first: 3, seats: base.seats.map((x, i) => (i === 3 ? { kind: "remote" as const, name: "Gość" } : x)) };
+    const pauses: number[] = [];
+    const game = new GameController(setup, { sleep: async (ms) => void pauses.push(ms), pace: { ...INSTANT, botDelayMs: 7, fastDelayMs: 7 }, decide });
+    const seen = new Map<number, string[]>();
+    let last = 0;
+    game.subscribe(() => {
+      const s = game.snapshotFor(viewer);
+      const fresh = s.lastEvents.filter((e) => e.id > last);
+      if (fresh.length) last = fresh[fresh.length - 1].id;
+      if (s.phase === "showdown" || s.phase === "roundEnd") return;
+      for (const seat of [1, 2]) {
+        const mine = fresh.filter(({ event }) => "seat" in event && event.seat === seat && event.t !== "deal").map((e) => e.event.t);
+        if (mine.length) seen.set(seat, [...(seen.get(seat) ?? []), mine.join("+")]);
+        if (s.seats[seat].status === "bust") throw new Error("a hidden fura shown");
+      }
+    });
+    await game.idle();
+    if (game.getSnapshot().phase === "myTurn") game.stand();
+    await game.idle();
+    const status = game.saved().match.round.status.slice();
+    game.dispose();
+    return { seen, status };
+  }
+
+  it("looks exactly like \"Starczy\": the card first, the word after a pause of its own", async () => {
+    let busts = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const { seen, status } = await steps(seed, 0);
+      for (const seat of [1, 2]) {
+        const s = seen.get(seat) ?? [];
+        if (status[seat] === "bust") busts++;
+        expect(s.every((x) => x === "hit" || x === "stand")).toBe(true); // never "hit+stand"
+        if (status[seat] === "bust" || status[seat] === "stood") expect(s[s.length - 1]).toBe("stand");
+      }
+    }
+    expect(busts).toBeGreaterThan(10);
+  });
+
+  it("the next person is not on the move until it is over; the owner knows at once", async () => {
+    for (let seed = 1; seed < 400; seed++) {
+      const base = makeSetup(rules, ["ola"], "match", seed);
+      const setup = { ...base, first: 0, seats: [base.seats[0], { kind: "remote" as const, name: "Gość" }] };
+      let release = () => {};
+      const game = new GameController(setup, { sleep: () => new Promise<void>((r) => (release = r)), pace: { ...INSTANT, botDelayMs: 5, fastDelayMs: 5 }, decide });
+      await game.idle();
+      // The guest draws until over 21.
+      while (game.saved().match.round.turn === 1) expect(game.act(1, "hit")).toBeNull();
+      if (game.saved().match.round.status[1] !== "bust") {
+        game.dispose();
+        continue;
+      }
+      const mine = game.getSnapshot();
+      expect(mine.phase).toBe("othersTurn");
+      expect(mine.view.turn).toBe(1);
+      expect(mine.view.legal).toEqual([]);
+      expect(mine.seats[1].status).toBe("playing");
+      expect(mine.lastEvents.map((e) => e.event.t)).toEqual(["hit"]);
+      expect(game.stand()).toBe("not-your-turn");
+      const theirs = game.snapshotFor(1);
+      expect(theirs.seats[1].status).toBe("bust");
+      expect(theirs.lastEvents.map((e) => e.event.t)).toEqual(["hit", "bust"]);
+      release();
+      await game.idle();
+      const after = game.getSnapshot();
+      expect(after.phase).toBe("myTurn");
+      expect(after.seats[1].status).toBe("stood");
+      expect(after.lastEvents.map((e) => e.event.t)).toEqual(["hit", "stand"]);
+      game.dispose();
+      return;
+    }
+    throw new Error("no such seed");
+  });
+});
+
+describe("\"Perskie oczko!\"", () => {
+  it("the bots wait until it is shown", async () => {
+    for (let seed = 1; seed < 3000; seed++) {
+      const setup = { ...makeSetup(DEFAULT_RULES, ["ola", "marek"], "match", seed), first: 2 };
+      const m = newMatch(DEFAULT_RULES, 3, seed, 2);
+      if (rankOf(m.round.hands[0][0]) !== 14 || rankOf(m.round.stock[0]) !== 14) continue;
+      const pauses: number[] = [];
+      const game = new GameController(setup, { sleep: async (ms) => void pauses.push(ms), pace: { ...INSTANT, fastDelayMs: 5, persianDelayMs: 2200 }, decide });
+      await game.idle();
+      pauses.length = 0;
+      expect(game.hit()).toBeNull();
+      await game.idle();
+      expect(pauses.slice(0, 2)).toEqual([2200, 5]); // shown first, then the next seat thinks
+      expect(pauses.filter((x) => x === 2200)).toHaveLength(1);
+      game.dispose();
+      return;
+    }
+    throw new Error("no such seed");
   });
 });

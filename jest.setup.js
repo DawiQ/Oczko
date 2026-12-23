@@ -47,6 +47,7 @@ jest.mock("react-native-tcp-socket", () => ({
     createConnection: () => ({ on() {}, once() {}, off() {}, destroy() {}, write() {}, setEncoding() {}, setNoDelay() {}, setKeepAlive() {} }),
   },
 }));
+jest.mock("expo-keep-awake", () => ({ useKeepAwake() {} }));
 jest.mock("expo-network", () => ({ getIpAddressAsync: () => Promise.resolve("192.168.1.40") }));
 jest.mock("expo-localization", () => ({ getLocales: () => [{ languageCode: "pl", languageTag: "pl-PL" }] }));
 jest.mock("expo-camera", () => ({
