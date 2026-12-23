@@ -376,6 +376,7 @@ Pełna checklista: `store/RELEASE.md`. W skrócie:
 - `docs/BLUEPRINT.md` — opis aplikacji Pan (wzorzec architektury).
 - `docs/mockups/oczko-makiety.html` — makiety ekranów (zaakceptowane),
   `docs/mockups/oczko-pro.html` — paywall, limit dzienny, wygląd.
+- `docs/AUDYT.md` — audyt kodu i interfejsu (23.12.2026): lista problemów z priorytetami.
 - `docs/STATS.md`, `docs/BOTS.md` — pomiary (`npm run stats`, `npm run tournament`).
 - `store/` — opis w sklepach, polityka prywatności, odpowiedzi do ocen, checklista wydania.
 
