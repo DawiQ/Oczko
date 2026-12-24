@@ -51,7 +51,7 @@ export const DECKS: DeckLook[] = [
   { id: "deck.four", kind: "deck", face: PAPER, line: EDGE, ink: [RED, "#2460A7", "#24704A", BLACK] },
   { id: "deck.large", kind: "deck", face: "#FFFFFF", line: "#D9DDE2", ink: [RED, RED, BLACK, BLACK], sans: true, scale: 1.18 },
   { id: "deck.gold", kind: "deck", face: "#F3E4C1", line: "#C08A2A", ink: ["#9E2F26", "#9E2F26", "#3A2A14", "#3A2A14"] },
-  { id: "deck.night", kind: "deck", face: "#26201C", line: "#5A4C40", ink: ["#F0806F", "#F0806F", "#F3E7D3", "#F3E7D3"] },
+  { id: "deck.night", kind: "deck", face: "#2E2722", line: "#9A8468", ink: ["#F0806F", "#F0806F", "#F3E7D3", "#F3E7D3"] },
 ];
 
 export const FELTS: FeltLook[] = [
