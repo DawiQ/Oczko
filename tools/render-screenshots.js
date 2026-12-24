@@ -1,6 +1,6 @@
 // Store screenshots (1080x1920, Google Play phone, 9:16): a real screen of the
-// app (store/screenshots/src — captured on a phone, status and navigation
-// bars cropped) in a phone frame on the felt, with a headline above it.
+// app (store/screenshots/src, 1080 px wide, without the phone's bars) in a phone
+// frame on the wallpaper, with a headline above it.
 //   node tools/render-screenshots.js
 // Output: store/screenshots/<lang>/NN-<name>.png. Captions: no words from the
 // forbidden lists (PLAN.md §9, §12).
@@ -9,10 +9,10 @@ const fs = require("fs");
 const { chromium } = require("playwright");
 
 const ROOT = path.join(__dirname, "..");
-const FONTS = path.join(ROOT, "node_modules/@expo-google-fonts/fraunces");
-const fontData = (dir, file) => "data:font/ttf;base64," + fs.readFileSync(path.join(FONTS, dir, file)).toString("base64");
-const HEAD_FONT = fontData("800ExtraBold", "Fraunces_800ExtraBold.ttf");
-const SUB_FONT = fontData("500Medium", "Fraunces_500Medium.ttf");
+const data = (file, type) => `data:${type};base64,` + fs.readFileSync(path.join(ROOT, file)).toString("base64");
+const FONT = data("node_modules/@expo-google-fonts/brygada-1918/700Bold/Brygada1918_700Bold.ttf", "font/ttf");
+const WALL = data("assets/game/wall.webp", "image/webp");
+const LAMP = data("assets/game/lamp.webp", "image/webp");
 
 const W = 1080;
 const H = 1920;
@@ -20,18 +20,18 @@ const H = 1920;
 /** Per language, in store order: the source screen, headline, subline. */
 const SHOTS = {
   pl: [
-    ["pl-table-persian", "Dobieram czy starczy?", "Dwa asy? Perskie oczko!"],
+    ["pl-persian", "Dobieram czy starczy?", "Dwa asy? Perskie oczko!"],
+    ["pl-lobby", "Osiem postaci przy stole", "Od Zosi do Hrabiego"],
     ["pl-round-end", "Kto bliżej 21, ten wygrywa", "Punkt za każdą rundę"],
-    ["pl-new-game", "Osiem postaci przy stole", "Od Zosi do Hrabiego"],
-    ["pl-table-stand", "Rodzinnie albo z bankierem", "Grasz według swoich zasad"],
-    ["pl-home", "Polskie Oczko na punkty", "Bez pieniędzy i bez nagród"],
+    ["pl-bank", "Rodzinnie albo z bankierem", "Grasz według swoich zasad"],
+    ["pl-match-end", "Polskie Oczko na punkty", "Bez pieniędzy i bez nagród"],
   ],
   en: [
-    ["en-table-21", "Draw or stay?", "Closest to 21 wins the round"],
+    ["en-persian", "Draw or stay?", "Closest to 21 wins the round"],
+    ["en-lobby", "Eight characters at the table", "From Zoe to the Count"],
     ["en-round-end", "A point for every round", "Two on 21? Both of them score"],
-    ["en-new-game", "Eight characters at the table", "From Zoe to the Count"],
     ["en-wifi", "Play with friends over Wi‑Fi", "No internet, no accounts — just a code"],
-    ["en-home", "The Polish game of 21", "For points — no money, no prizes"],
+    ["en-match-end", "The Polish game of 21", "For points — no money, no prizes"],
   ],
 };
 
@@ -39,25 +39,15 @@ const SHOTS = {
 const glue = (t) => t.replace(/(^|\s)([zwiaouZWIAOU])\s/g, "$1$2\u00a0");
 
 const page = (img, head, sub) => `<!doctype html><html><head><meta charset="utf-8"><style>
-  @font-face { font-family: Head; src: url("${HEAD_FONT}"); }
-  @font-face { font-family: Sub; src: url("${SUB_FONT}"); }
+  @font-face { font-family: Brygada; src: url("${FONT}"); }
   html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; }
-  body {
-    background:
-      radial-gradient(900px 520px at 50% 0%, rgba(232,146,90,0.28), transparent 70%),
-      linear-gradient(180deg, #17503F 0%, #123D30 45%, #0B2A20 100%);
-    font-family: Sub, serif;
-  }
-  .text { position: absolute; top: 96px; left: 70px; right: 70px; text-align: center; }
+  body { background: url("${LAMP}") 0 0 / 100% 900px no-repeat, url("${WALL}") 0 0 / 504px; font-family: Brygada, serif; }
+  .text { position: absolute; top: 92px; left: 60px; right: 60px; text-align: center; }
   h1, p { text-wrap: balance; }
-  h1 { margin: 0; font-family: Head, serif; font-weight: 800; font-size: 84px; line-height: 1.08; color: #F3EBDD; letter-spacing: -1px; }
-  p { margin: 22px 0 0; font-size: 42px; line-height: 1.2; color: #F2B48A; }
-  .phone {
-    position: absolute; left: 50%; top: 420px; transform: translateX(-50%);
-    width: 760px; padding: 16px; border-radius: 72px; background: #06090D;
-    box-shadow: 0 40px 90px rgba(0,0,0,0.55), 0 0 0 3px rgba(243,235,221,0.10);
-  }
-  .phone img { display: block; width: 100%; border-radius: 56px; }
+  h1 { margin: 0; font-weight: 700; font-size: 88px; line-height: 1.06; color: #FCF6E9; }
+  p { margin: 20px 0 0; font-size: 44px; line-height: 1.2; color: #F6CF82; }
+  .phone { position: absolute; left: 50%; top: 420px; transform: translateX(-50%); width: 768px; padding: 14px; border-radius: 64px; background: #1E1A18; box-shadow: 0 34px 70px rgba(0,0,0,0.5); }
+  .phone img { display: block; width: 100%; border-radius: 51px; }
 </style></head><body>
   <div class="text"><h1>${glue(head)}</h1><p>${glue(sub)}</p></div>
   <div class="phone"><img src="${img}"></div>
@@ -68,6 +58,7 @@ const page = (img, head, sub) => `<!doctype html><html><head><meta charset="utf-
   const tab = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   for (const [lang, shots] of Object.entries(SHOTS)) {
     const dir = path.join(ROOT, "store/screenshots", lang);
+    fs.rmSync(dir, { recursive: true, force: true }); // all of it comes from here
     fs.mkdirSync(dir, { recursive: true });
     for (const [i, [name, head, sub]] of shots.entries()) {
       const src = path.join(ROOT, "store/screenshots/src", `${name}.jpg`);

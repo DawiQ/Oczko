@@ -781,8 +781,7 @@ same reguły, nie zestaw.
 ## 14. Nowy wygląd: domowy stół — decyzje i etapy
 
 Makieta (zaakceptowana 24.12.2026): `docs/mockups/oczko-stol.html`. Zastępuje
-wygląd z §0 (akcent Miedź, granat) etap po etapie; do końca Etapu 23 stary
-i nowy styl są obok siebie.
+wygląd z §0 (akcent Miedź, granat) i opisany tam ekran „Nowa gra”.
 
 | Decyzja | Wartość |
 |---|---|
@@ -811,6 +810,7 @@ i nowy styl są obok siebie.
 - Układ stołu od nowa (`tableLayout`, testy na siedmiu telefonach), kartka
   z wynikami, trener i wskazówki jako notatki, wszystkie ekrany na papierze.
 
-### Etap 23 — Lobby jako stół
+### Etap 23 — Lobby jako stół ✅ (zrzuty do sklepu z telefonu — u właściciela)
 - Lobby = stół przed rozdaniem, bez ekranu „Nowa gra”; logo z okiem, ikona,
   splash, grafiki i zrzuty do sklepu w nowym stylu.
+- Po końcu partii: „Rewanż” albo „Do lobby” (skład zmienia się przy stole).

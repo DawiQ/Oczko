@@ -73,9 +73,11 @@
 
 - [x] Telefon, Google Play (1080×1920): `store/screenshots/pl/` (5) i
       `store/screenshots/en/` (5) — `npm run screenshots` z ekranów w
-      `store/screenshots/src/` (zrzuty z telefonu bez pasków systemu).
-- [ ] Zrobić nowe zrzuty stołu (po audycie zmieniły się przyciski i układ
-      6–8 osób), potem `npm run screenshots`.
+      `store/screenshots/src/` (bez pasków systemu, 1080 px szerokości).
+- [ ] Ekrany `*-persian`, `*-lobby`, `*-round-end`, `*-match-end`, `pl-bank`
+      i `en-wifi` w `src/` to podgląd aplikacji z przeglądarki. Przed
+      wysłaniem zrobić takie same z telefonu i powtórzyć `npm run screenshots`.
+      Pozostałe pliki w `src/` pokazują stary wygląd — można je usunąć.
 - [ ] Wgrać do Play Console: pl-PL ← `pl/`, pozostałe języki ← `en/`.
 - [ ] App Store (6,7" i 5,5") i zrzuty pozostałych języków — później.
 

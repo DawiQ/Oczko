@@ -102,7 +102,7 @@ export default function App(props: AppProps) {
   const [lang, setLang] = useState<Lang>(() => deviceLang(deviceLocales()));
   return (
     <I18nProvider lang={lang}>
-      <SafeAreaProvider style={{ backgroundColor: P.bg }}>
+      <SafeAreaProvider style={{ backgroundColor: P.wall }}>
         <StatusBar style="light" />
         <DialogProvider>
           <PremiumProvider kv={props.kv ?? deviceKV} store={props.store} ads={props.ads}>
@@ -259,9 +259,10 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
   );
 
   const home = useCallback(
-    (tab: Tab = "play") => {
+    /** `keepTable`: the lobby stays as it was being set up (back from a side screen). */
+    (tab: Tab = "play", keepTable = false) => {
       setScreen({ name: "home", tab });
-      setLobby({ fresh: false, training: false });
+      if (!keepTable) setLobby({ fresh: false, training: false });
       // The table saves on every move; storage reads wait for queued writes.
       setTimeout(() => void reload(), 0);
     },
@@ -283,7 +284,7 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
       case "houseRules":
       case "history":
       case "looks":
-        home(screen.from);
+        home(screen.from, true);
         return true;
       case "replay":
         setScreen({ name: "history", from: screen.from });
@@ -319,7 +320,7 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
     return () => sub.remove();
   }, [back]);
 
-  if (!ready || !stored) return <View style={{ flex: 1, backgroundColor: P.bg }} />;
+  if (!ready || !stored) return <View style={{ flex: 1, backgroundColor: P.wall }} />;
 
   const tablePace = pace ?? PACES[stored.settings.pace];
   const gameOpts: UseGameOptions = { kv, pace: tablePace, decide, sleep };
@@ -452,7 +453,7 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
             const choices = { ...stored.choices, mode: rules.mode };
             void saveChoices(kv, choices);
             setStored((s) => (s ? { ...s, rules, choices } : s));
-            home(screen.from);
+            home(screen.from, true);
           }}
         />
       );

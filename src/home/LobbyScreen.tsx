@@ -427,7 +427,7 @@ const s = StyleSheet.create({
   thing: { alignItems: "center", alignSelf: "stretch", minHeight: 48 },
   thingWord: { maxWidth: "100%", paddingHorizontal: 7, paddingVertical: 1 },
   thingText: { color: P.clothText, fontFamily: DISPLAY, fontSize: 15.5, lineHeight: 19, textAlign: "center" },
-  rail: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 12, paddingHorizontal: 12, paddingTop: 12, borderTopWidth: 4, borderTopColor: P.ink, zIndex: 6, overflow: "hidden" },
+  rail: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 12, paddingHorizontal: 12, paddingTop: 12, borderTopWidth: 4, borderTopColor: P.ink, zIndex: 6, elevation: 6, overflow: "hidden" },
   bubble: { position: "absolute", height: 200, justifyContent: "flex-end", zIndex: 38, elevation: 38 },
   sheetTitle: { color: P.text, fontFamily: DISPLAY, fontSize: 27, paddingHorizontal: 18, paddingBottom: 6 },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 10 },

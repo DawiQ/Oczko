@@ -8,16 +8,16 @@ import type { Tile } from "./art";
 
 export const Tiled = memo(function Tiled({ tile, style }: { tile: Tile; style?: StyleProp<ViewStyle> }) {
   const window = useWindowDimensions();
+  const count = (w: number, h: number) => ({ cols: Math.ceil(w / tile.size), rows: Math.ceil(h / tile.size) });
   // Until measured: as much as the screen may need.
-  const [size, setSize] = useState({ w: window.width, h: window.height });
-  const cols = Math.ceil(size.w / tile.size);
-  const rows = Math.ceil(size.h / tile.size);
+  const [{ cols, rows }, setCount] = useState(() => count(window.width, window.height));
   return (
     <View
       style={[s.fill, style]}
       onLayout={(e) => {
-        const { width: w, height: h } = e.nativeEvent.layout;
-        if (w !== size.w || h !== size.h) setSize({ w, h });
+        // (A sheet sliding in changes its height with every frame.)
+        const next = count(e.nativeEvent.layout.width, e.nativeEvent.layout.height);
+        if (next.cols !== cols || next.rows !== rows) setCount(next);
       }}
       pointerEvents="none"
       accessibilityElementsHidden

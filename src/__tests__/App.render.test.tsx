@@ -431,6 +431,19 @@ describe("App", () => {
     expect(handled).toBe(false);
   });
 
+  it("another game being set up survives a visit to the house rules", async () => {
+    const r = await renderApp();
+    await deal(r);
+    if (button(r, "Rozumiem")) await press(r, "Rozumiem");
+    await press(r, "Menu");
+    await press(r, "Wyjdź do lobby");
+    await press(r, "Od nowa");
+    await press(r, "Jak grasz u siebie. W 2, D 3, K 4 · 52 karty · Perskie oczko · As za 11");
+    await press(r, "Zapisz");
+    expect(textOf(r)).toContain("Dziś gramy");
+    expect(textOf(r)).not.toContain("Niedokończona partia");
+  });
+
   it("training is switched on at the table: the trainer plays along, nothing is counted", async () => {
     const kv = onboarded();
     const r = await renderApp(kv);

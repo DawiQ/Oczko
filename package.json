@@ -10,7 +10,7 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "art": "node tools/render-art.js && node tools/render-game-art.js && node tools/render-cards.js && node tools/render-people.js",
+    "art": "node tools/render-game-art.js && node tools/render-cards.js && node tools/render-people.js && node tools/render-art.js",
     "stats": "tsx tools/stats.ts",
     "tournament": "tsx tools/tournament.ts",
     "sounds": "python3 tools/render-sounds.py",
@@ -45,7 +45,6 @@
     "react-native-zeroconf": "^0.17.7"
   },
   "devDependencies": {
-    "@expo-google-fonts/fraunces": "^0.4.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.20.5",
     "@types/react": "~19.3.0",

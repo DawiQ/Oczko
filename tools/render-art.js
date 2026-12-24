@@ -1,66 +1,52 @@
-// Renders the app icon, Android adaptive icon (foreground + background),
-// splash icon and the store graphics (icon 512, feature graphic) with
+// Renders the app icon, Android's adaptive icon (foreground + background), the
+// splash icon and the store graphics (icon 512, feature graphics) with
 // headless Chromium (Playwright):
-//   node tools/render-art.js
+//   node tools/render-art.js   (part of `npm run art`; after the other three:
+//   the feature graphic uses their drawings)
 //
-// The icon: two aces fanned on copper, a green "21" label under them (a
-// rectangular sticker — never a round token). Dark card edges and a strong
-// shadow keep the cards apart from the copper at small sizes and in
-// grayscale (store search results, settings).
+// The icon is the name of the game: "perskie oczko" is a pair of aces, and a
+// wink. Two aces on the tablecloth, one eye open and one shut.
 const path = require("path");
 const fs = require("fs");
 const { chromium } = require("playwright");
 
-const FONT = path.join(__dirname, "../node_modules/@expo-google-fonts/fraunces/800ExtraBold/Fraunces_800ExtraBold.ttf");
 const OUT = path.join(__dirname, "..");
-const font = "data:font/ttf;base64," + fs.readFileSync(FONT).toString("base64");
+const data = (file, type) => `data:${type};base64,` + fs.readFileSync(path.join(OUT, file)).toString("base64");
+const FONT = data("node_modules/@expo-google-fonts/brygada-1918/700Bold/Brygada1918_700Bold.ttf", "font/ttf");
 
-const ACCENT = "#E8925A";
-const ACCENT_DARK = "#A85E2E";
-const FELT = "#123D30";
-const FELT_DARK = "#0B2A20";
-const CREAM = "#F3EBDD";
-const BG = "#0F1720";
+const INK = "#1E1A18";
+const PAPER = "#FCF6E9";
+const RED = "#C2392B";
+const OCHRE = "#E0A136";
+const BLUE = "#28507C";
+const CLOTH = "#24503F";
+const WALL = "#6E2F2A";
 
-/** Card edges: on copper (the icon) and on the dark splash. */
-const ON_COPPER = { edge: "#8A4A22", shadow: "rgba(70,25,0,0.55)", width: 7 };
-const ON_DARK = { edge: "#E4DCCB", shadow: "rgba(0,0,0,0.30)", width: 3 };
+const HEART = "M0 42C-9 28-45 7-45-17C-45-35-32-44-20-44C-9-44-2-37 0-27C2-37 9-44 20-44C32-44 45-35 45-17C45 7 9 28 0 42Z";
+const SPADE = "M0-47C7-30 44-12 44 13C44 28 33 35 22 35C13 35 7 30 4 23Q5 36 15 45H-15Q-5 36-4 23C-7 30-13 35-22 35C-33 35-44 28-44 13C-44-12-7-30 0-47Z";
 
-// A card: cream face, the corner index (rank over suit) top-left and a large
-// suit in the middle.
-function card(x, y, rot, rank, suit, red, s, look) {
-  const w = 300 * s, h = 430 * s, r = 34 * s;
-  const col = red ? "#C8352C" : "#1B232C";
-  return `<g transform="translate(${x} ${y}) rotate(${rot})">
-    <rect x="${-w / 2 + 6 * s}" y="${-h / 2 + 14 * s}" width="${w}" height="${h}" rx="${r}" fill="${look.shadow}"/>
-    <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${r}" fill="#FBF7EE" stroke="${look.edge}" stroke-width="${look.width * s}"/>
-    <text x="${-w / 2 + 26 * s}" y="${-h / 2 + 90 * s}" font-family="Fraunces" font-size="${84 * s}" fill="${col}">${rank}</text>
-    <text x="${-w / 2 + 30 * s}" y="${-h / 2 + 148 * s}" font-family="DejaVu Sans, sans-serif" font-size="${52 * s}" fill="${col}">${suit}</text>
-    <text x="0" y="${58 * s}" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="${170 * s}" fill="${col}">${suit}</text>
-  </g>`;
-}
+const eye = `<path d="M-29 0Q0-28 29 0Q0 26-29 0Z" fill="${PAPER}" stroke="${INK}" stroke-width="3"/><circle cy="-1" r="11.5" fill="${BLUE}"/><circle cy="-1" r="5.5" fill="${INK}"/><circle cx="4" cy="-5" r="2.6" fill="${PAPER}"/>`;
+const wink = `<path d="M-27-2Q0 19 27-2" stroke="${PAPER}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-19 7l-6 9M-7 11l-3 11M7 11l3 11M19 7l6 9" stroke="${PAPER}" stroke-width="5" stroke-linecap="round"/>`;
 
-const sticker = (x, y, s, fill, edge, ink) => `<g transform="translate(${x} ${y}) rotate(-4)">
-   <rect x="${-110 * s}" y="${-62 * s}" width="${220 * s}" height="${136 * s}" rx="${28 * s}" fill="${edge}"/>
-   <rect x="${-110 * s}" y="${-72 * s}" width="${220 * s}" height="${136 * s}" rx="${28 * s}" fill="${fill}"/>
-   <text y="${32 * s}" text-anchor="middle" font-family="Fraunces" font-size="${112 * s}" fill="${ink}">21</text>
- </g>`;
+/** An ace, bold enough for 48 px: no corners, a big suit with an eye. */
+const ace = (x, y, rot, suit, color, face, dy) => `<g transform="translate(${x} ${y}) rotate(${rot})">
+  <rect x="-70" y="-98" width="140" height="204" rx="15" fill="${INK}" opacity=".35"/>
+  <rect x="-70" y="-104" width="140" height="204" rx="15" fill="${PAPER}" stroke="${INK}" stroke-width="7"/>
+  <path d="${suit}" transform="translate(0 -2) scale(1.38)" fill="${color}"/><g transform="translate(0 ${dy})">${face}</g></g>`;
 
-/** Two aces (perskie oczko) fanned around (cx, cy) and the "21" under them. */
-const logo = (cx, cy, s, onCopper) =>
-  card(cx - 128 * s, cy, -15, "A", "♥", true, 1.02 * s, onCopper ? ON_COPPER : ON_DARK) +
-  card(cx + 128 * s, cy + 6 * s, 14, "A", "♠", false, 1.02 * s, onCopper ? ON_COPPER : ON_DARK) +
-  (onCopper ? sticker(cx, cy + 262 * s, 1.12 * s, FELT, FELT_DARK, CREAM) : sticker(cx, cy + 262 * s, 1.12 * s, ACCENT, ACCENT_DARK, "#1E0F06"));
+/** Both aces round (0, 0): about 270 × 240. */
+const aces = ace(-62, 3, -11, HEART, RED, eye, -11) + ace(62, 0, 10, SPADE, INK, wink, 6);
 
-/** Copper with a soft light from above. */
-const copper = (w, h) =>
-  `<defs><radialGradient id="cu" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#F2A272"/><stop offset="1" stop-color="#DD8250"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#cu)"/>`;
+/** The tablecloth: its weave, and light from above. */
+const cloth = (w, h, step) =>
+  `<defs><pattern id="w" width="${step}" height="${step}" patternUnits="userSpaceOnUse"><path d="M0 ${step * 0.85}H${step}" stroke="#000" stroke-width="${step * 0.3}" opacity=".1"/><path d="M${step * 0.85} 0V${step}" stroke="#fff" stroke-width="${step * 0.3}" opacity=".04"/></pattern>
+  <radialGradient id="l" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#FFD99A" stop-opacity=".2"/><stop offset="1" stop-color="#FFD99A" stop-opacity="0"/></radialGradient></defs>
+  <rect width="${w}" height="${h}" fill="${CLOTH}"/><rect width="${w}" height="${h}" fill="url(#w)"/><rect width="${w}" height="${h}" fill="url(#l)"/>`;
 
-// `vw`/`vh`: the drawing's own coordinate space (defaults to the output size).
-const page = (w, h, body, vw = w, vh = h) => `<!doctype html><html><head><style>
-  @font-face { font-family: Fraunces; src: url("${font}"); }
-  html, body { margin: 0; background: transparent; }
-</style></head><body><svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${vw} ${vh}">${body}</svg></body></html>`;
+/** "Oczko" with the eyes (262 × 84), as in the lobby (tools/render-game-art.js). */
+const logo = `<text x="70" y="67" font-family="Brygada" font-size="78" letter-spacing="-1" fill="${PAPER}">czk</text>
+  <circle cx="37" cy="41" r="33" fill="${PAPER}"/><path d="M12 42Q37 14 62 42Q37 68 12 42Z" fill="${INK}"/><circle cx="37" cy="41" r="11.5" fill="${OCHRE}"/><circle cx="37" cy="41" r="5" fill="${INK}"/>
+  <circle cx="225" cy="49" r="25" fill="${PAPER}"/><path d="M210 47Q225 61 240 47M214 53l-3 5M225 56v6M236 53l3 5" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
 
 /** The feature graphic's subtitle per store language (store/listing-*.md). */
 const FEATURE_SUBTITLES = {
@@ -75,44 +61,61 @@ const FEATURE_SUBTITLES = {
   sh: "poljska igra 21 · ajnc",
 };
 
-const iconBody = `${copper(1024, 1024)}${logo(512, 425, 1.17, true)}`;
+const img = (file, x, y, w, h) => `<image href="${data(file, "image/webp")}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+
+/** The home table (1024 × 500): the family behind it, the name on the wall. */
+function feature(subtitle) {
+  const EDGE = 372;
+  const wall = [0, 1, 2].map((i) => [0, 1].map((j) => img("assets/game/wall.webp", i * 380, j * 380, 380.5, 380.5)).join("")).join("");
+  const hem = [0, 1].map((i) => img("assets/game/hem-weave.webp", i * 648, EDGE + 14, 648, 60)).join("");
+  const people = [["hela", "win", 470], ["witek", "win", 640], ["hrabia", "calm", 812]]
+    .map(([who, face, x], i) => img(`assets/people/${who}-${face}.webp`, x, EDGE + 6 - (i === 1 ? 232 : 224), i === 1 ? 227 : 219, i === 1 ? 232 : 224))
+    .join("");
+  return `${wall}${img("assets/game/lamp.webp", 0, 0, 1024, 420)}
+    ${people}
+    <rect y="${EDGE}" width="1024" height="130" fill="${CLOTH}"/><rect y="${EDGE - 3}" width="1024" height="6" fill="${INK}"/>${hem}
+    <g transform="translate(58 78) scale(1.46)">${logo}</g>
+    <text x="64" y="252" font-family="Brygada" font-size="33" fill="${PAPER}">${subtitle}</text>
+    <g transform="translate(228 392) scale(.62)">${aces}</g>`;
+}
+
+const icon = `${cloth(1024, 1024, 16)}<g transform="translate(512 512) scale(2.95)">${aces}</g>`;
+
+// `vw`/`vh`: the drawing's own coordinate space (defaults to the output size).
+const page = (w, h, body, vw = w, vh = h) => `<!doctype html><html><head><style>
+  @font-face { font-family: Brygada; src: url("${FONT}"); }
+  html, body { margin: 0; background: transparent; }
+  svg { display: block; }
+</style></head><body><svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${vw} ${vh}">${body}</svg></body></html>`;
 
 const shots = [
   // App icon: opaque square (iOS applies its own mask).
-  ["assets/icon.png", 1024, 1024, false, iconBody],
-  // Google Play listing icon (512x512, same artwork; Play rounds the corners).
-  ["store/icon-512.png", 512, 512, false, iconBody, 1024, 1024],
-  // Google Play feature graphics (1024x500), one per store language: no
+  ["assets/icon.png", 1024, 1024, false, icon],
+  // Google Play listing icon (512 × 512, the same; Play rounds the corners).
+  ["store/icon-512.png", 512, 512, false, icon, 1024, 1024],
+  // Google Play feature graphics (1024 × 500), one per store language: no
   // lettering beyond the name and a subtitle.
-  ...Object.entries(FEATURE_SUBTITLES).map(([lang, sub]) => [
-    lang === "pl" ? "store/feature-graphic.png" : `store/feature-graphic-${lang}.png`, 1024, 500, false,
-    `${copper(1024, 500)}${logo(255, 205, 0.62, true)}
-     <text x="520" y="250" font-family="Fraunces" font-size="150" fill="#1E0F06">Oczko</text>
-     <text x="526" y="312" font-family="DejaVu Sans, sans-serif" font-size="30" fill="#4A2410">${sub}</text>`]),
-  // Android adaptive icon: the foreground inside the central safe zone (~66%),
-  // the background the same copper.
-  ["assets/adaptive-icon.png", 1024, 1024, true, logo(512, 470, 0.62, true)],
-  ["assets/adaptive-icon-bg.png", 1024, 1024, false, copper(1024, 1024)],
-  // Splash icon (200 dp on the dark background; Android 12+ shows a circle of
-  // 192 dp of it): the logo and the wordmark, inside that circle.
-  ["assets/splash-icon.png", 1024, 1024, false,
-    `<rect width="1126" height="1126" fill="${BG}"/>${logo(563, 390, 0.6, false)}
-     <text x="563" y="850" text-anchor="middle" font-family="Fraunces" font-size="190" fill="#EEF2F6">Oczko</text>`,
-    1126, 1126],
+  ...Object.entries(FEATURE_SUBTITLES).map(([lang, sub]) => [lang === "pl" ? "store/feature-graphic.png" : `store/feature-graphic-${lang}.png`, 1024, 500, false, feature(sub)]),
+  // Android's adaptive icon: the aces inside the central safe zone (a circle
+  // of 66 %), the cloth behind them.
+  ["assets/adaptive-icon.png", 1024, 1024, true, `<g transform="translate(512 512) scale(1.85)">${aces}</g>`],
+  ["assets/adaptive-icon-bg.png", 1024, 1024, false, cloth(1024, 1024, 16)],
+  // Splash icon (200 dp on the wallpaper's colour; Android 12+ shows a circle
+  // of two thirds of it): the aces over the name.
+  ["assets/splash-icon.png", 1024, 1024, false, `<rect width="1024" height="1024" fill="${WALL}"/><g transform="translate(512 420) scale(1.6)">${aces}</g><g transform="translate(276 640) scale(1.8)">${logo}</g>`],
 ];
 
 (async () => {
-  fs.mkdirSync(path.join(OUT, "assets"), { recursive: true });
   fs.mkdirSync(path.join(OUT, "store"), { recursive: true });
   const browser = await chromium.launch();
+  const p = await browser.newPage({ deviceScaleFactor: 1 });
   for (const [name, w, h, transparent, body, vw, vh] of shots) {
-    const p = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+    await p.setViewportSize({ width: w, height: h });
     await p.setContent(page(w, h, body, vw, vh));
     await p.evaluate(() => document.fonts.ready);
-    const ok = await p.evaluate(() => document.fonts.check("84px Fraunces"));
-    if (!ok && body.includes("Fraunces")) throw new Error("Fraunces not loaded");
+    if (body.includes("Brygada") && !(await p.evaluate(() => document.fonts.check("30px Brygada")))) throw new Error("the font did not load");
     await p.screenshot({ path: path.join(OUT, name), omitBackground: transparent, clip: { x: 0, y: 0, width: w, height: h } });
-    await p.close();
   }
   await browser.close();
+  console.log(`${shots.length} graphics`);
 })();

@@ -30,7 +30,7 @@ TypeScript. Gra na punkty, bez obstawiania: wygrana runda = +1 punkt.
 | 20 | Nowy wygląd: własne karty, mrugający as, czcionka Brygada 1918 | gotowe |
 | 21 | Nowy wygląd: osiem postaci z pięcioma minami, odzywki w 9 językach | gotowe |
 | 22 | Nowy wygląd: rywale za stołem, obrusy z haftem, zeszyt w kratkę w całej aplikacji | gotowe |
-| 23 | Nowy wygląd: lobby jako stół, logo, ikona, grafiki sklepu (`PLAN.md` §14) | zaplanowane |
+| 23 | Nowy wygląd: lobby jako stół (bez ekranu „Nowa gra”), logo, ikona, splash, grafiki i zrzuty sklepu | gotowe |
 
 ## Uruchomienie
 
@@ -60,7 +60,8 @@ npm start               # serwer Metro dla dev clienta
 ```
 App.tsx                 korzeń: SafeAreaProvider, DialogProvider, czcionka, splash,
                         stan `Screen` (bez biblioteki nawigacji), „wstecz” Androida
-src/home/               HomeScreen (lobby „Graj”), TabBar (Graj · Profil · Zasady), SoonScreen
+src/home/               LobbyScreen (stół przed rozdaniem), seats.ts, TabBar (Stół · Profil · Zasady),
+                        SettingsSheet
 src/engine/             silnik: czysty TS, bez Reacta, losowość tylko z ziarna (PLAN.md §4)
   cards.ts              karty 0..51 (ranga = (id >> 2) + 2, kolor = id & 3), talie 24/32/52
   rng.ts                mulberry32 (czysty stan), splitmix32, ziarno rundy, tasowanie
@@ -96,8 +97,7 @@ src/table/              stół (makiety 4–8), działa na dowolnym TableGame
   hints.ts              jednorazowe wskazówki (oczko.hints.v1)
 src/onboarding/         „Jak grasz u siebie?” (Welcome), samouczek: skryptowana runda z ziarna
                         (tutorialScript, tools/find-tutorial-seed.ts, sprawdzana testem)
-src/newgame/            NewGameScreen (rywale − n +, tryb, długość, reguły w BottomSheet),
-                        RulesEditor (wszystkie warianty), HouseRulesScreen, rulesText (opisy)
+src/newgame/            zasady domowe: RulesEditor, HouseRulesScreen, opis zasad słowami
 src/info/RulesScreen    zasady: rodzinne, z bankierem, warianty, przykłady rąk, wartości kart
 src/home/SettingsSheet  dźwięk, wibracje, trener, tempo rywali, reguły domowe, wskazówki od nowa
 src/storage/settings, houseRules, onboarding, newGame   oczko.settings.v2 (język) / rules / onboarding / newgame .v1
@@ -128,7 +128,7 @@ src/storage/save.ts     trwająca partia (oczko.save.v1), walidacja całego stan
 src/storage/stats.ts    statystyki (oczko.stats.v1), czyste reduktory, aktualizacje po kolei
 src/storage/kv.ts       KV (AsyncStorage / pamięć), readJSON z walidatorem (zły JSON → null), kolejka zapisów,
                         updater: odczyt–zmiana–zapis po kolei; nieudany odczyt nigdy nie nadpisuje danych
-src/ui/                 paleta (akcent Miedź), Button3D, BottomSheet, Dialog (useConfirm), Header,
+src/ui/                 paleta (papier, tusz, pióra, obrus), Paper, Tally, Tiled, Wood, Button3D, BottomSheet, Dialog (useConfirm), Header,
                         Portrait, CardFace/CardBack (cards.tsx + cardArt.ts), haptyka, czcionka, ikony
 tools/                  render-art.js (ikona, adaptive icon, splash), render-game-art.js (tapeta, deski,
                         obrusy i hafty, papier w kratkę, kreski, ikony),
@@ -137,14 +137,27 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
 ```
 
 - „Wstecz” na Androidzie: ekran → zakładka, z której go otwarto; zakładka
-  Profil/Zasady → Graj; lobby → wyjście z aplikacji. Otwarte BottomSheety
+  Profil/Zasady → Stół; ustawianie nowej partii → niedokończona; lobby → wyjście
+  z aplikacji. Otwarte BottomSheety
   obsługują „wstecz” pierwsze.
-- Grafiki tylko własne, generowane skryptami z `tools/`. Ikona: dwa asy
-  na miedzianym tle i zielona, prostokątna plakietka „21” (nie przypomina
-  żetonu); ciemne krawędzie kart dla czytelności w wynikach sklepów i w skali
-  szarości. Android: warstwa adaptacyjna w bezpiecznej strefie, tło
-  `assets/adaptive-icon-bg.png`. Splash: ciemne tło aplikacji, te same asy
-  z miedzianą plakietką i napis „Oczko”, w okręgu Androida 12+.
+- Grafiki tylko własne, generowane skryptami z `tools/`. Ikona: dwa asy na
+  obrusie, jeden patrzy, drugi mruga (perskie oczko); czytelna w skali szarości
+  i przy 48 px. Android: warstwa adaptacyjna w bezpiecznej strefie, tło
+  `assets/adaptive-icon-bg.png`. Splash: te same asy i napis „Oczko” na
+  kolorze tapety, w okręgu Androida 12+. Grafika promocyjna sklepu składa się
+  z rysunków aplikacji (tapeta, obrus, postacie).
+
+## Lobby
+
+- Lobby to stół przed rozdaniem (`LobbyScreen`, układ: `lobbyLayout`). Rywale
+  już siedzą: stuknięcie zmienia osobę, puste krzesło dodaje kolejną (do limitu
+  talii; miejsca 7–8 bez Pro mają znaczek), „Odsuń krzesło” zabiera miejsce.
+- W zeszycie zakreśla się tryb i długość partii; „Zmień” prowadzi do zasad
+  domowych. Wszystko zapisuje się od razu (`oczko.newgame.v1`).
+- Niedokończona partia leży na stole z kreskami: „Gramy dalej” albo „Od nowa”
+  (zapisana zostaje, dopóki nie rozda się nowych kart, z pytaniem).
+- Tabliczka włącza Trening, telefon prowadzi do gry ze znajomymi. Po
+  uruchomieniu ktoś się wita; wita się też każdy, kto siada.
 
 ## Karty
 

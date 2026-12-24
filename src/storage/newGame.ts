@@ -1,4 +1,4 @@
-// The last choices of "Nowa gra" (oczko.newgame.v1).
+// The table as it was last set up in the lobby (oczko.newgame.v1).
 import { personaById, type PersonaId } from "../ai/personas";
 import { readJSON, writeJSON, type KV } from "./kv";
 
