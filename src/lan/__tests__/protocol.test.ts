@@ -27,9 +27,17 @@ const flush = async (n = 20) => {
   for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0));
 };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Waits for something to happen, however busy the machine is (at most 10 s). */
+const until = async (done: () => boolean) => {
+  for (let i = 0; i < 1000 && !done(); i++) await wait(10);
+};
+
+/** Closed after each test, also a failed one: their timers would keep Jest running. */
+const open: (() => void)[] = [];
+afterEach(() => open.splice(0).forEach((close) => close()));
 
 function makeHost(net: MemoryNet, rules: Rules, extra: Partial<ConstructorParameters<typeof LanHost>[0]> = {}) {
-  return new LanHost({
+  const host = new LanHost({
     name: "Ola",
     table: { name: "Stół Oli", rules, mode: "match" },
     server: net.server(),
@@ -41,10 +49,14 @@ function makeHost(net: MemoryNet, rules: Rules, extra: Partial<ConstructorParame
     maxSeats: 8,
     ...extra,
   });
+  open.push(() => host.close());
+  return host;
 }
 
 function makeGuest(net: MemoryNet, port: number, name: string, retryMs = 5) {
-  return new LanGuest({ dial: net.dialer(), host: "192.168.1.2", port, name, retryMs, pingEveryMs: 1_000_000 });
+  const guest = new LanGuest({ dial: net.dialer(), host: "192.168.1.2", port, name, retryMs, pingEveryMs: 1_000_000 });
+  open.push(() => guest.leave());
+  return guest;
 }
 
 /** Nothing in a guest's snapshot reveals another seat's face-down cards. */
@@ -66,11 +78,13 @@ describe("Wi‑Fi table", () => {
     ["bank", { ...PRESETS.bank, target: 3 }],
   ] as const)("host + 3 guests play a %s match; drop-out and return; same as a local replay", async (_n, rules) => {
     const net = new MemoryNet();
-    const host = makeHost(net, rules);
+    // Hela is away for good after 300 ms and tries again after 1.5 s: far
+    // enough apart for a busy machine.
+    const host = makeHost(net, rules, { awayMs: 300 });
     const port = await host.open();
     host.addSeat();
     host.addSeat();
-    const guests = [makeGuest(net, port, "Kuba"), makeGuest(net, port, "Hela", 200), makeGuest(net, port, "Witek")];
+    const guests = [makeGuest(net, port, "Kuba"), makeGuest(net, port, "Hela", 1500), makeGuest(net, port, "Witek")];
     const seen: GameSnapshot[] = [];
     for (const g of guests) {
       g.subscribe(() => g.snapshot && seen.push(g.snapshot));
@@ -98,11 +112,11 @@ describe("Wi‑Fi table", () => {
           guests[1].dropLink();
           await flush();
           expect(host.state.away.map((a) => a.name)).toEqual(["Hela"]);
-          await wait(80); // longer than awayMs, shorter than her retry
+          await until(() => ctrl.getSetup().seats[2].kind === "bot");
           expect(ctrl.getSetup().seats[2].kind).toBe("bot");
           expect(host.lan!.presence[2]).toBe("away");
         } else if (!back) {
-          await wait(250); // her retry reconnects with the token
+          await until(() => !guests[1].state.offline); // her retry reconnects with the token
           await flush();
           back = true;
           expect(ctrl.getSetup().seats[2].kind).toBe("remote");
