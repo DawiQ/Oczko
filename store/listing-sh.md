@@ -60,7 +60,7 @@ Rangovi od Devetke do Dva asa, značke, statistika.
 
 OCZKO PRO
 Trener i analiza bez ograničenja, stolovi za 7–8 osoba, 50 partija u
-pregledu odigranih, izvoz, proširena statistika, špilovi, čoje i poleđine.
+pregledu odigranih, izvoz, proširena statistika, špilovi, stolnjaci i poleđine.
 Cijela igra je besplatna — Pro ne mijenja ništa u samoj igri.
 
 ## Kategorija i PEGI oznaka

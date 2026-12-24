@@ -6,6 +6,7 @@ import { pl, useStrings, type Strings } from "../i18n";
 import { DISPLAY } from "../ui/fonts";
 import { Header } from "../ui/Header";
 import { P } from "../ui/palette";
+import { Page, Ring } from "../ui/Paper";
 import { exportHistory } from "../storage/history";
 import type { HistoryRecord } from "./record";
 
@@ -61,6 +62,7 @@ export function HistoryScreen({
   };
   return (
     <View style={s.screen}>
+      <Page />
       <Header
         title={t.title}
         onBack={onBack}
@@ -87,8 +89,9 @@ export function HistoryScreen({
           const won = item.winner === item.me;
           return (
             <Pressable style={s.row} onPress={() => onOpen(item)} accessibilityRole="button" accessibilityLabel={t.rowLabel(recordTitle(item, str), recordLine(item, str), shortDate(item.date))}>
-              <View style={[s.score, won && { backgroundColor: P.accent }]}>
-                <Text style={[s.scoreText, won && { color: P.onAccent }]}>{me}</Text>
+              <View style={s.score}>
+                <Text style={s.scoreText}>{me}</Text>
+                {won && <Ring />}
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.title}>{recordTitle(item, str)}</Text>
@@ -117,14 +120,14 @@ const s = StyleSheet.create({
   list: { paddingHorizontal: 16, paddingBottom: 24, gap: 8 },
   empty: { color: P.muted, fontSize: 14, textAlign: "center", marginTop: 40, paddingHorizontal: 24 },
   failed: { color: P.danger, fontSize: 13, paddingHorizontal: 16, paddingBottom: 8 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: P.surface, borderRadius: 16, borderWidth: 1, borderColor: P.line, padding: 12, minHeight: 60 },
-  score: { width: 40, height: 40, borderRadius: 20, backgroundColor: P.surface2, alignItems: "center", justifyContent: "center" },
-  scoreText: { color: P.text, fontFamily: DISPLAY, fontSize: 17 },
-  title: { color: P.text, fontSize: 14, fontWeight: "700" },
-  line: { color: P.muted, fontSize: 12, marginTop: 2 },
-  date: { color: P.muted, fontSize: 11 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: P.surface, borderRadius: 9, borderWidth: 2, borderColor: P.ink, padding: 12, minHeight: 60 },
+  score: { width: 46, height: 38, alignItems: "center", justifyContent: "center" },
+  scoreText: { color: P.pen, fontFamily: DISPLAY, fontSize: 23 },
+  title: { color: P.text, fontFamily: DISPLAY, fontSize: 17 },
+  line: { color: P.muted, fontSize: 13, marginTop: 2 },
+  date: { color: P.muted, fontSize: 12.5 },
   export: { minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: 8 },
-  exportText: { color: P.accent, fontWeight: "700" },
+  exportText: { color: P.accent, fontFamily: DISPLAY, fontSize: 16 },
   more: { minHeight: 48, alignItems: "center", justifyContent: "center" },
-  moreText: { color: P.accent, fontWeight: "700" },
+  moreText: { color: P.accent, fontFamily: DISPLAY, fontSize: 16 },
 });

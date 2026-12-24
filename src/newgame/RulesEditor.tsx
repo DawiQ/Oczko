@@ -52,6 +52,7 @@ export function RulesEditor({
           setCustomFaces(false);
           onChange(withPreset(rules, id));
         }}
+        columns={3}
         options={PRESET_IDS.map((id) => ({ value: id as PresetId | "custom", label: t.presets[id].name, sub: t.presets[id].sub }))}
       />
       {!regional && <Text style={s.custom}>{t.presetCustom}</Text>}
@@ -224,6 +225,6 @@ export function RulesEditor({
 const s = StyleSheet.create({
   faces: { flexDirection: "row", gap: 8, marginTop: 10 },
   face: { flex: 1, alignItems: "center", gap: 4 },
-  faceName: { color: P.textSoft, fontSize: 12, fontWeight: "600" },
-  custom: { color: P.muted, fontSize: 12, marginTop: 4 },
+  faceName: { color: P.textSoft, fontSize: 13, fontWeight: "600" },
+  custom: { color: P.muted, fontSize: 13, marginTop: 4 },
 });

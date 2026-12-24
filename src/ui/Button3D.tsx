@@ -1,22 +1,24 @@
-// Chunky "physical" game button: a coloured face on a darker base that sinks
-// when pressed.
+// A button like a thick wooden tile: a face with an ink edge on a darker side
+// that sinks when pressed.
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { DISPLAY } from "./fonts";
 import { P } from "./palette";
 
-/** "plain": ivory — two equal choices on the wooden rail, none suggested. */
-export type Button3DTone = "accent" | "plain" | "dark" | "off";
+/** "accent": the one to press; "plain": any other; "danger": it destroys
+ *  something; "off": not now. */
+export type Button3DTone = "accent" | "plain" | "danger" | "off";
 
 export const TONES: Record<Button3DTone, { face: string; base: string; text: string }> = {
-  accent: { face: P.accent, base: P.accentDark, text: P.onAccent },
-  plain: { face: "#F3E7D3", base: "#B79F7F", text: "#2B190B" },
-  dark: { face: "#22313F", base: "#121C26", text: P.text },
-  off: { face: "#2A3A4B", base: "#18222D", text: P.muted },
+  accent: { face: P.ochre, base: "#A8701C", text: P.ink },
+  plain: { face: P.cream, base: "#B89B70", text: P.ink },
+  danger: { face: P.accent, base: "#7A1F16", text: P.paper },
+  off: { face: "#C9B28E", base: "#C9B28E", text: "#5C4B38" },
 };
 
 const DEPTH = 5;
+const EDGE = 2.5;
 
 export function Button3D({
   label,
@@ -37,7 +39,7 @@ export function Button3D({
   onPress?: () => void;
   disabled?: boolean;
   height?: number;
-  /** Display font (main call to action). */
+  /** Bigger letters (the main call to action). */
   big?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
@@ -45,8 +47,10 @@ export function Button3D({
   testID?: string;
 }) {
   const [down, setDown] = useState(false);
-  const t = TONES[disabled ? "off" : tone];
-  const sink = down && !disabled ? DEPTH - 1 : 0;
+  const off = disabled || tone === "off";
+  const t = TONES[off ? "off" : tone];
+  // Off: pressed in for good.
+  const sink = off ? DEPTH : down ? DEPTH - 1 : 0;
   return (
     <Pressable
       onPress={onPress}
@@ -60,14 +64,14 @@ export function Button3D({
       testID={testID}
       style={[{ height: height + DEPTH }, style]}
     >
-      <View style={[s.base, { height, top: DEPTH, backgroundColor: t.base }]} />
-      <View style={[s.face, { height, transform: [{ translateY: sink }], backgroundColor: t.face }]}>
+      <View style={[s.tile, { height, top: DEPTH, backgroundColor: t.base }]} />
+      <View style={[s.tile, s.face, { height, transform: [{ translateY: sink }], backgroundColor: t.face }]}>
         {label !== undefined ? (
           <Text
             style={[s.text, { color: t.text }, big && s.big]}
             numberOfLines={1}
             adjustsFontSizeToFit
-            minimumFontScale={0.75}
+            minimumFontScale={0.7}
             maxFontSizeMultiplier={1.3}
           >
             {label}
@@ -81,8 +85,8 @@ export function Button3D({
 }
 
 const s = StyleSheet.create({
-  base: { position: "absolute", left: 0, right: 0, borderRadius: 18 },
-  face: { borderRadius: 18, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
-  text: { fontSize: 17, fontWeight: "800" },
-  big: { fontFamily: DISPLAY, fontWeight: "normal", fontSize: 22 },
+  tile: { position: "absolute", left: 0, right: 0, borderRadius: 9, borderWidth: EDGE, borderColor: P.ink },
+  face: { alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  text: { fontFamily: DISPLAY, fontWeight: "normal", fontSize: 18 },
+  big: { fontSize: 23 },
 });

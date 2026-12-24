@@ -9,6 +9,7 @@ import { useStrings } from "../i18n";
 import { Button3D } from "../ui/Button3D";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
+import { Page } from "../ui/Paper";
 import { monetizationLinks } from "./config";
 import { usePremium, type PaywallReason } from "./PremiumProvider";
 import { ctaLabel, defaultPlan, finePrint, isSubscription, planNote, planTitle, type Plan } from "./plans";
@@ -75,6 +76,7 @@ export function PaywallScreen({ reason, onClose }: { reason: PaywallReason; onCl
 
   return (
     <View style={[s.screen, { paddingTop: insets.top + 8 }]} accessibilityViewIsModal>
+      <Page />
       <View style={s.top}>
         <Pressable onPress={onClose} style={s.close} accessibilityRole="button" accessibilityLabel={str.common.close} hitSlop={6}>
           <Text style={s.closeText}>×</Text>
@@ -180,30 +182,30 @@ export function PaywallScreen({ reason, onClose }: { reason: PaywallReason; onCl
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: P.bg, zIndex: 100, elevation: 100 },
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 12 },
-  close: { width: 44, height: 44, borderRadius: 22, backgroundColor: P.surface, alignItems: "center", justifyContent: "center" },
-  closeText: { color: P.textSoft, fontSize: 26, lineHeight: 28 },
+  close: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  closeText: { color: P.text, fontSize: 34, lineHeight: 38 },
   restore: { minHeight: 44, justifyContent: "center", paddingHorizontal: 6 },
   restoreText: { color: P.textSoft, fontSize: 14, fontWeight: "600" },
   content: { paddingHorizontal: 22, paddingBottom: 24, gap: 10 },
-  badge: { alignSelf: "center", backgroundColor: P.accent, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 4, marginTop: 4 },
+  badge: { alignSelf: "center", backgroundColor: P.accent, borderRadius: 4, paddingHorizontal: 14, paddingVertical: 3, marginTop: 4, transform: [{ rotate: "-3deg" }] },
   badgeText: { color: P.onAccent, fontWeight: "800", letterSpacing: 2, fontSize: 13 },
   title: { color: P.text, fontFamily: DISPLAY, fontSize: 30, lineHeight: 36, textAlign: "center" },
   lead: { color: P.textSoft, fontSize: 15, lineHeight: 21, textAlign: "center" },
   perk: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
   check: { color: P.accent, fontSize: 16, fontWeight: "800", width: 20, textAlign: "center", marginTop: 1 },
-  perkTitle: { color: P.text, fontSize: 15, fontWeight: "700" },
+  perkTitle: { color: P.text, fontFamily: DISPLAY, fontSize: 17 },
   perkNote: { color: P.muted, fontSize: 13 },
-  info: { marginTop: 12, padding: 14, borderRadius: 14, backgroundColor: P.surface },
+  info: { marginTop: 12, padding: 14, borderRadius: 9, backgroundColor: P.surface },
   infoText: { color: P.textSoft, fontSize: 14, lineHeight: 20, textAlign: "center" },
-  plan: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 64, borderRadius: 16, borderWidth: 1, borderColor: P.line, backgroundColor: P.surface, paddingHorizontal: 16, paddingVertical: 12 },
-  planOn: { borderWidth: 2, borderColor: P.accent, backgroundColor: P.surface2 },
-  planTitle: { color: P.text, fontSize: 16, fontWeight: "800" },
+  plan: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 64, borderRadius: 9, borderWidth: 2, borderColor: P.ink, backgroundColor: P.surface, paddingHorizontal: 16, paddingVertical: 12 },
+  planOn: { backgroundColor: "#F9E3B4" },
+  planTitle: { color: P.text, fontFamily: DISPLAY, fontSize: 18 },
   planNote: { color: P.textSoft, fontSize: 13 },
-  trial: { backgroundColor: P.accent, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
-  trialText: { color: P.onAccent, fontSize: 10, fontWeight: "800" },
+  trial: { backgroundColor: P.accent, borderRadius: 4, paddingHorizontal: 9, paddingVertical: 3 },
+  trialText: { color: P.onAccent, fontSize: 12.5, fontWeight: "800" },
   note: { color: P.danger, fontSize: 14, textAlign: "center", marginTop: 8 },
   footer: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: 1, borderTopColor: P.line, backgroundColor: P.bg },
-  fine: { color: P.muted, fontSize: 12, lineHeight: 17, textAlign: "center" },
+  fine: { color: P.muted, fontSize: 13, lineHeight: 17, textAlign: "center" },
   links: { flexDirection: "row", justifyContent: "center", gap: 20 },
-  link: { color: P.muted, fontSize: 12, textDecorationLine: "underline" },
+  link: { color: P.muted, fontSize: 13, textDecorationLine: "underline" },
 });

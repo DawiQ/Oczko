@@ -43,7 +43,7 @@ export const app: typeof pl.app = {
   /** Settings rows of Oczko Pro, looks, ads' privacy and codes. */
   extra: {
     looks: "Look",
-    looksSub: "Decks, felts and backs",
+    looksSub: "Decks, tablecloths and backs",
     hints: "Coach hints",
     hintsSub: (left: number) => `Left today: ${left}. More for an ad or with Oczko Pro`,
     pro: "Oczko Pro",

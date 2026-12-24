@@ -12,6 +12,7 @@ import { TableScreen } from "../table/TableScreen";
 import { Button3D } from "../ui/Button3D";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
+import { Squares } from "../ui/Paper";
 import { coachText, expectedMove, TUTORIAL_SEED, tutorialSetup } from "./tutorialScript";
 
 export function TutorialScreen({
@@ -36,12 +37,13 @@ export function TutorialScreen({
   const expected = expectedMove(snap);
   const end = (
     <View style={[s.end, { paddingBottom: insets.bottom + 16 }]} accessibilityViewIsModal>
+      <Squares />
       <Text style={s.title} accessibilityRole="header">
         {t.endTitle}
       </Text>
       <Text style={s.text}>{t.endText}</Text>
       <Button3D label={t.play} big onPress={onPlay} testID="tutorial-play" />
-      <Button3D label={t.lobby} tone="dark" height={46} onPress={onExit} />
+      <Button3D label={t.lobby} tone="plain" height={46} onPress={onExit} />
     </View>
   );
   return (
@@ -65,14 +67,14 @@ const s = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: P.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: P.bg,
+    borderTopWidth: 4,
+    borderTopColor: P.ink,
     padding: 18,
     gap: 12,
     zIndex: 50,
     elevation: 50,
   },
-  title: { color: P.text, fontFamily: DISPLAY, fontSize: 24 },
-  text: { color: P.textSoft, fontSize: 14, lineHeight: 20 },
+  title: { color: P.text, fontFamily: DISPLAY, fontSize: 27 },
+  text: { color: P.textSoft, fontSize: 16, lineHeight: 22 },
 });

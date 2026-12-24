@@ -38,7 +38,7 @@ od nowa w danym języku.
 | ranga | rank | Rang | |
 | powtórka | replay | Wiederholung | |
 | analiza | analysis | Analyse | |
-| wygląd (talie, sukna, rewersy) | look (decks, felts, backs) | Aussehen (Karten, Tischtücher, Rückseiten) | |
+| wygląd (talie, obrusy, rewersy) | look (decks, tablecloths, backs) | Aussehen (Karten, Tischtücher, Rückseiten) | |
 | reklama z nagrodą | ad with a reward | Werbung mit Belohnung | |
 
 ## Karty
@@ -112,7 +112,7 @@ ma rodzaju), zwracamy się na „ty” (CS/SK „ty”, HU tegeződés).
 | odznaka | odznak | odznak | jelvény | |
 | ranga | hodnost | hodnosť | rang | |
 | powtórka | záznam | záznam | visszajátszás | |
-| wygląd | vzhled | vzhľad | megjelenés | talie / sukna / rewersy: CS karty, sukna, rubové strany; SK karty, súkna, rubové strany; HU paklik, posztók, hátlapok |
+| wygląd | vzhled | vzhľad | megjelenés | talie / obrusy / rewersy: CS karty, ubrusy, rubové strany; SK karty, obrusy, rubové strany; HU paklik, terítők, hátlapok |
 
 ## Karty
 
@@ -200,7 +200,7 @@ Chorwacji, Czarnogóry i Serbii; gdzie słowa się różnią — wybierz neutral
 | odznaka | значок | значок | značka | |
 | ranga | ранг | ранг | rang | |
 | powtórka | повтор | повтор | snimak | |
-| wygląd | вигляд | оформление | izgled | talie, sukna, rewersy: UK колоди, сукна, сорочки; RU колоды, сукна, рубашки; BCMS špilovi, čoje, poleđine |
+| wygląd | вигляд | оформление | izgled | talie, obrusy, rewersy: UK колоди, скатертини, сорочки; RU колоды, скатерти, рубашки; BCMS špilovi, stolnjaci, poleđine |
 | szansa na furę | ризик перебору | риск перебора | rizik trope | |
 
 ## Karty

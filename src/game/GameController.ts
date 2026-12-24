@@ -62,8 +62,8 @@ export interface ControllerDeps {
   onEngineError?: (e: unknown) => void;
 }
 
-const HUMAN_COLOR = "#E8925A";
-const REMOTE_COLOR = "#8FD3FF";
+const HUMAN_COLOR = "#BC3326";
+const REMOTE_COLOR = "#2B4C9B";
 
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 

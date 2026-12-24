@@ -1,10 +1,11 @@
-// The looks in use (card deck, felt, card back) for everything that draws
-// cards or the table. Without a provider: the classic set.
+// The looks in use (card deck, tablecloth, card back) for everything that
+// draws cards or the table. Without a provider: the classic set.
 import { createContext, useContext, type ReactNode } from "react";
-import { Image, StyleSheet, View, type ImageResizeMode, type StyleProp, type ViewStyle } from "react-native";
+import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { BACKS, DECKS, FELTS, lookById, type BackLook, type DeckLook, type FeltLook, type LookChoice } from "../premium/looks";
-import { ART } from "./art";
+import { CLOTHS, HEM } from "./art";
+import { Tiled } from "./Tiled";
 
 export interface LookStyle {
   deck: DeckLook;
@@ -33,22 +34,28 @@ export function LookStyleProvider({ value, children }: { value: LookStyle; child
   return <LookStyleContext.Provider value={value}>{children}</LookStyleContext.Provider>;
 }
 
-/** The table's felt (fills its parent): the texture alone, or over a colour. */
-export function Felt({
-  resizeMode = "stretch",
+/** The tablecloth, filling its parent, with an embroidered hem along the top. */
+export function Cloth({
+  hem,
   look,
   style,
 }: {
-  resizeMode?: ImageResizeMode;
-  /** A felt to show instead of the one in use (a preview). */
+  /** The hem's top and height, px; none without it. */
+  hem?: { top: number; height: number };
+  /** A cloth to show instead of the one in use (a preview). */
   look?: FeltLook;
   style?: StyleProp<ViewStyle>;
 }) {
   const inUse = useLookStyle().felt;
   const felt = look ?? inUse;
+  const art = CLOTHS[felt.cloth];
+  const width = hem ? (HEM.width * hem.height) / HEM.height : 0;
   return (
-    <View style={[StyleSheet.absoluteFill, felt.color ? { backgroundColor: felt.color } : null, style]} pointerEvents="none">
-      <Image source={ART.felt} style={[StyleSheet.absoluteFill, felt.color ? { opacity: 0.28 } : null]} resizeMode={resizeMode} />
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: felt.color, overflow: "hidden" }, style]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Tiled tile={art.cloth} />
+      {hem &&
+        // Enough of it for a tablet.
+        [0, 1, 2, 3].map((i) => <Image key={i} source={art.hem} style={{ position: "absolute", left: i * width, top: hem.top, width, height: hem.height }} fadeDuration={0} />)}
     </View>
   );
 }

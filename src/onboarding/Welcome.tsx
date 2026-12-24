@@ -12,6 +12,7 @@ import { preview } from "../newgame/rulesText";
 import { Button3D } from "../ui/Button3D";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
+import { Page } from "../ui/Paper";
 
 export function Welcome({ initial, onDone, onTutorial }: { initial: Rules; onDone: (r: Rules) => void; onTutorial: (r: Rules) => void }) {
   const insets = useSafeAreaInsets();
@@ -21,6 +22,7 @@ export function Welcome({ initial, onDone, onTutorial }: { initial: Rules; onDon
   const short = preview(rules, str);
   return (
     <View style={[s.screen, { paddingTop: insets.top + 8 }]}>
+      <Page />
       <ScrollView contentContainerStyle={s.content}>
         <Text style={s.title} accessibilityRole="header">
           {t.title}
@@ -47,11 +49,11 @@ export function Welcome({ initial, onDone, onTutorial }: { initial: Rules; onDon
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: P.bg },
   content: { paddingHorizontal: 16, paddingBottom: 16 },
-  title: { color: P.text, fontFamily: DISPLAY, fontSize: 28, marginTop: 6 },
+  title: { color: P.text, fontFamily: DISPLAY, fontSize: 32, lineHeight: 37, marginTop: 6 },
   sub: { color: P.muted, fontSize: 14, marginTop: 6, lineHeight: 20 },
-  preview: { marginTop: 18, backgroundColor: P.surface2, borderRadius: 16, borderWidth: 1, borderColor: P.line, padding: 14 },
+  preview: { marginTop: 18, backgroundColor: P.surface2, borderRadius: 9, borderWidth: 2, borderColor: P.ink, padding: 14 },
   previewText: { color: P.textSoft, fontSize: 14, lineHeight: 20 },
-  footer: { paddingHorizontal: 16, paddingTop: 8, gap: 6, borderTopWidth: 1, borderTopColor: P.surface2 },
+  footer: { paddingHorizontal: 16, paddingTop: 8, gap: 6, borderTopWidth: 1, borderTopColor: P.line },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  linkText: { color: P.accent, fontSize: 15, fontWeight: "700" },
+  linkText: { color: P.accent, fontFamily: DISPLAY, fontSize: 17 },
 });

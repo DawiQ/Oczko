@@ -7,6 +7,7 @@ import { chunkedEvaluator, type ChunkedEvaluator, type Evaluation } from "../ai/
 import { splitmix32 } from "../engine/rng";
 import type { GameSnapshot } from "../game/TableGame";
 import { useStrings } from "../i18n";
+import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
 
 export const TRAINER_SAMPLES = 1500;
@@ -66,7 +67,7 @@ function Bar({ label, value, best }: { label: string; value: number; best: boole
     <View style={s.barRow}>
       <Text style={[s.barLabel, best && { color: P.text, fontWeight: "800" }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Text>
       <View style={s.track}>
-        <View style={[s.fill, { width: `${Math.round(value * 100)}%`, backgroundColor: best ? P.accent : P.feltMuted }]} />
+        <View style={[s.fill, { width: `${Math.round(value * 100)}%`, backgroundColor: best ? P.accent : P.pen }]} />
       </View>
       <Text style={[s.barValue, best && { color: P.text }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{pct(value)}</Text>
     </View>
@@ -131,15 +132,15 @@ export function TrainerPanel({
 }
 
 const s = StyleSheet.create({
-  panel: { backgroundColor: "rgba(8,20,16,0.78)", borderColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7, gap: 4 },
+  panel: { backgroundColor: P.bg, borderColor: P.ink, borderWidth: 2, paddingHorizontal: 10, paddingVertical: 5, gap: 2 },
   ask: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 44 },
-  askText: { color: P.accent, fontSize: 13, fontWeight: "800" },
+  askText: { color: P.accent, fontFamily: DISPLAY, fontSize: 16 },
   head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  title: { color: P.feltText, fontSize: 12, fontWeight: "800" },
-  bust: { color: P.feltText, fontSize: 11.5 },
+  title: { color: P.text, fontFamily: DISPLAY, fontSize: 15 },
+  bust: { color: P.textSoft, fontSize: 12.5 },
   barRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  barLabel: { width: 84, color: P.feltText, fontSize: 12 },
-  track: { flex: 1, height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.12)", overflow: "hidden" },
-  fill: { height: 6, borderRadius: 3 },
-  barValue: { width: 44, textAlign: "right", color: P.feltText, fontSize: 12, fontWeight: "700" },
+  barLabel: { width: 80, color: P.textSoft, fontSize: 13 },
+  track: { flex: 1, height: 8, borderRadius: 2, backgroundColor: P.surface2, overflow: "hidden" },
+  fill: { height: 8, borderRadius: 2 },
+  barValue: { width: 42, textAlign: "right", color: P.textSoft, fontSize: 13, fontWeight: "700" },
 });

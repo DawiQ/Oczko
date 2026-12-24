@@ -67,8 +67,9 @@ Przed commitem: `npm test` i `npm run typecheck` muszą przejść.
 - Reklamy tylko na żądanie użytkownika, nigdy w trakcie rundy.
 
 ## UI
-- Stała ciemna paleta (`src/ui/palette.ts`, akcent Miedź `#E8925A`),
-  komponenty bazowe z `src/ui/`.
+- Domowy stół i zeszyt (`docs/mockups/oczko-stol.html`, `PLAN.md` §14): papier
+  w kratkę, tusz, czerwone i niebieskie pióro, obrus, drewno. Kolory tylko
+  z `src/ui/palette.ts`, komponenty bazowe z `src/ui/`.
 - Słownictwo ze stołu: „Dobieram”, „Starczy”, „Fura!”, „Perskie oczko!”, „Bank”.
 - Teksty tylko w słownikach `src/i18n/<język>/` (bazowy: `pl`, typ `Strings`);
   komponenty: `useStrings()`, moduły bez Reacta: parametr `s: Strings`.

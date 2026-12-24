@@ -42,7 +42,7 @@ export const app = {
   /** Settings rows of Oczko Pro, looks, ads' privacy and codes. */
   extra: {
     looks: "Wygląd",
-    looksSub: "Talie, sukna i rewersy",
+    looksSub: "Talie, obrusy i rewersy",
     hints: "Podpowiedzi trenera",
     hintsSub: (left: number) => `Dziś zostało: ${left}. Więcej za reklamę albo w Oczko Pro`,
     pro: "Oczko Pro",

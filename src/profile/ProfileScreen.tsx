@@ -11,12 +11,13 @@ import { Label } from "../ui/controls";
 import { useConfirm } from "../ui/Dialog";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
+import { Page, Ring } from "../ui/Paper";
 import { Portrait } from "../ui/Portrait";
 import { badges, earnedBadges, rankOf, ratios } from "./progress";
 import { suggestNext } from "./suggest";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const COLORS = ["#E8925A", "#7FD3E6", "#FF8FA3", "#6FCF97", "#B39DFF", "#F0B44C", "#7FA8FF"];
+const COLORS = [P.accent, P.pen, "#6E4B7E", P.ok, "#B85418", "#8A6410", "#28507C"];
 
 function Tile({ value, label }: { value: string; label: string }) {
   const str = useStrings();
@@ -56,13 +57,16 @@ export function ProfileScreen({
   const next = suggestNext(stats, str);
   const played = PERSONAS.filter((p) => (stats.byPersona[p.id]?.matches ?? 0) > 0);
   return (
-    <ScrollView style={s.screen} contentContainerStyle={[s.content, { paddingTop: insets.top + 12 }]}>
+    <View style={s.screen}>
+    <Page />
+    <ScrollView contentContainerStyle={[s.content, { paddingTop: insets.top + 12 }]}>
       <Text style={s.h1} accessibilityRole="header">
         {t.title}
       </Text>
       <View style={s.rankCard} accessible accessibilityLabel={t.rankLabel(rank.name, rank.xp, rank.next && { name: rank.next.name, left: rank.next.at - rank.xp })}>
         <View style={s.rankBadge}>
           <Text style={s.rankBadgeText}>21</Text>
+          <Ring />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={s.small}>{t.rank}</Text>
@@ -92,7 +96,7 @@ export function ProfileScreen({
           const c = COLORS[i % COLORS.length];
           return (
             <View key={b.id} style={[s.badge, !on && s.locked]} accessible accessibilityLabel={t.badgeLabel(b.name, b.desc, on)}>
-              <View style={[s.badgeIcon, { backgroundColor: on ? `${c}33` : P.surface }]}>
+              <View style={[s.badgeIcon, { backgroundColor: on ? `${c}26` : P.surface2 }]}>
                 <Text style={[s.badgeIconText, { color: on ? c : P.muted }]}>{b.icon}</Text>
               </View>
               <Text style={s.badgeName} numberOfLines={2}>
@@ -171,36 +175,37 @@ export function ProfileScreen({
         <Text style={[s.linkText, { color: P.danger }]}>{t.reset}</Text>
       </Pressable>
     </ScrollView>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: P.bg },
   content: { paddingHorizontal: 16, paddingBottom: 28, gap: 10 },
-  h1: { color: P.text, fontFamily: DISPLAY, fontSize: 28 },
-  rankCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: P.surface, borderColor: P.line, borderWidth: 1, borderRadius: 18, padding: 14 },
-  rankBadge: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: P.accent, backgroundColor: "#3A2C25", alignItems: "center", justifyContent: "center" },
-  rankBadgeText: { color: P.accent, fontFamily: DISPLAY, fontSize: 26 },
-  rankName: { color: P.text, fontFamily: DISPLAY, fontSize: 20 },
-  small: { color: P.muted, fontSize: 11.5 },
+  h1: { color: P.text, fontFamily: DISPLAY, fontSize: 32, lineHeight: 37 },
+  rankCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: P.surface, borderColor: P.ink, borderWidth: 2, borderRadius: 9, padding: 14 },
+  rankBadge: { width: 70, height: 56, alignItems: "center", justifyContent: "center" },
+  rankBadgeText: { color: P.pen, fontFamily: DISPLAY, fontSize: 34, lineHeight: 40 },
+  rankName: { color: P.text, fontFamily: DISPLAY, fontSize: 24, lineHeight: 28 },
+  small: { color: P.muted, fontSize: 12.5 },
   track: { height: 6, borderRadius: 3, backgroundColor: P.surface2, overflow: "hidden", marginVertical: 6 },
   fill: { height: 6, backgroundColor: P.accent },
   tiles: { flexDirection: "row", gap: 8 },
-  tile: { flex: 1, backgroundColor: P.surface2, borderColor: P.line, borderWidth: 1, borderRadius: 14, padding: 10 },
-  tileValue: { color: P.text, fontFamily: DISPLAY, fontSize: 21 },
-  tileLabel: { color: P.muted, fontSize: 11 },
+  tile: { flex: 1, backgroundColor: P.surface2, borderColor: P.ink, borderWidth: 2, borderRadius: 9, padding: 10 },
+  tileValue: { color: P.pen, fontFamily: DISPLAY, fontSize: 25, lineHeight: 29 },
+  tileLabel: { color: P.muted, fontSize: 12.5 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  badge: { width: "23%", flexGrow: 1, backgroundColor: P.surface2, borderColor: P.line, borderWidth: 1, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 4, alignItems: "center", gap: 6 },
+  badge: { width: "23%", flexGrow: 1, backgroundColor: P.surface2, borderColor: P.ink, borderWidth: 2, borderRadius: 9, paddingVertical: 10, paddingHorizontal: 4, alignItems: "center", gap: 6 },
   locked: { opacity: 0.45 },
   badgeIcon: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
   badgeIconText: { fontFamily: DISPLAY, fontSize: 15 },
-  badgeName: { color: P.textSoft, fontSize: 10.5, fontWeight: "600", textAlign: "center" },
-  panel: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: P.surface, borderColor: P.line, borderWidth: 1, borderRadius: 18, padding: 12 },
-  name: { color: P.text, fontSize: 15, fontWeight: "700" },
-  panel2: { backgroundColor: P.surface, borderColor: P.line, borderWidth: 1, borderRadius: 18, paddingHorizontal: 12 },
+  badgeName: { color: P.textSoft, fontSize: 12.5, fontWeight: "600", textAlign: "center" },
+  panel: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: P.surface, borderColor: P.ink, borderWidth: 2, borderRadius: 9, padding: 12 },
+  name: { color: P.text, fontFamily: DISPLAY, fontSize: 18 },
+  panel2: { backgroundColor: P.surface, borderColor: P.ink, borderWidth: 2, borderRadius: 9, paddingHorizontal: 12 },
   line: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderBottomWidth: 1, borderBottomColor: P.line },
-  lineName: { color: P.text, fontSize: 14, fontWeight: "600", flex: 1 },
-  lineValue: { color: P.muted, fontSize: 12.5 },
+  lineName: { color: P.text, fontFamily: DISPLAY, fontSize: 16.5, flex: 1 },
+  lineValue: { color: P.muted, fontSize: 13 },
   link: { minHeight: 48, justifyContent: "center" },
-  linkText: { color: P.accent, fontSize: 15, fontWeight: "700" },
+  linkText: { color: P.accent, fontFamily: DISPLAY, fontSize: 17 },
 });

@@ -9,7 +9,7 @@ import { pl } from "../../i18n/pl";
 import { hintFor } from "../hints";
 import { seatA11y } from "../OpponentSeat";
 import { CARD_DIM } from "../../ui/cards";
-import { bubbleSpot, captionWidth, cardMargin, fanCard, fanShift, handRoom, handSize, headSize, isLow, middleOf, opponentsOf, seatHeight, seatSize, seatSpots, seatWidth } from "../layout";
+import { bubbleSpot, cardMargin, fanCard, fanShift, FRONT, HAND_BOTTOM, handSize, opponentsOf, tableLayout } from "../layout";
 import { caption, eventText, headline, statusLabel } from "../texts";
 
 async function play(rules: Rules, bots: string[], seed = 3): Promise<GameSnapshot[]> {
@@ -76,88 +76,80 @@ describe("table texts", () => {
   });
 });
 
+/** Phones, in dp, with their system bars. */
+const PHONES: [number, number, number, number][] = [
+  [320, 568, 20, 0],
+  [360, 640, 24, 24],
+  [360, 640, 24, 48],
+  [360, 740, 24, 48],
+  [360, 800, 24, 48],
+  [393, 852, 59, 34],
+  [412, 915, 32, 24],
+];
+
 describe("layout", () => {
-  // Felts of a 360 × 640 and a 360 × 800 phone, and a bigger one.
-  it.each([
-    [360, 440],
-    [360, 540],
-    [360, 600],
-    [412, 700],
-  ])("seats every rival inside a %i × %i felt without covering anyone", (w, h) => {
+  it.each(PHONES)("seats every rival at a %i × %i table without covering anyone", (w, h, top, bottom) => {
     for (let n = 1; n <= 7; n++) {
-      const spots = seatSpots(n, h);
-      expect(spots).toHaveLength(n);
-      const seatH = seatHeight(n, h);
-      // What a seat draws: at most three cards / a short name wide in the arc.
-      const drawn = Math.min(seatWidth(n, w), n >= 5 ? Infinity : Math.max(72, headSize(n, h)));
-      const boxes = spots.map((p) => ({ l: p.x * w - drawn / 2, r: p.x * w + drawn / 2, t: p.top, b: p.top + seatH }));
-      for (const x of boxes) {
-        expect(x.l).toBeGreaterThanOrEqual(-1);
-        expect(x.r).toBeLessThanOrEqual(w + 1);
-        expect(x.t).toBeGreaterThanOrEqual(12); // room for the bank's mark
-        expect(x.b).toBeLessThanOrEqual(h - handRoom(h) + 4); // my hand
+      const l = tableLayout(n, w, h, { top, bottom });
+      expect(l.seats).toHaveLength(n);
+      const frontH = l.compact ? FRONT.compact : FRONT.roomy;
+      for (const x of l.seats) {
+        // The head: under the bar, its shoulders behind the table's edge.
+        expect(x.top).toBeGreaterThanOrEqual(l.bar + 44 - 8);
+        expect(x.raised ? x.top + x.head : x.top + x.head - 4).toBeLessThanOrEqual(l.edge + 0.001);
+        // Most of it on the screen (the drawing has empty sides).
+        expect(x.x - x.head * 0.42).toBeGreaterThanOrEqual(0);
+        expect(x.x + x.head * 0.42).toBeLessThanOrEqual(w);
+        // The front: on the cloth under the hem, on the screen, three cards wide.
+        expect(x.front.top).toBeGreaterThanOrEqual(l.edge + l.hem.top + l.hem.height);
+        expect(x.front.left).toBeGreaterThanOrEqual(2);
+        expect(x.front.left + x.front.width).toBeLessThanOrEqual(w - 2);
+        expect(x.front.width).toBeGreaterThanOrEqual(w < 360 ? 62 : 74);
+        expect(x.front.top + frontH).toBeLessThanOrEqual(l.middle.top);
       }
       for (let i = 0; i < n; i++)
         for (let j = 0; j < i; j++) {
-          const [p, q] = [boxes[i], boxes[j]];
-          const over = Math.min(p.r, q.r) - Math.max(p.l, q.l) > 1 && Math.min(p.b, q.b) - Math.max(p.t, q.t) > 1;
+          const [p, q] = [l.seats[i], l.seats[j]];
+          const over = Math.min(p.front.left + p.front.width, q.front.left + q.front.width) - Math.max(p.front.left, q.front.left) > 1 && Math.abs(p.front.top - q.front.top) < frontH;
           expect([n, i, j, over]).toEqual([n, i, j, false]);
+          // Faces of one row: at least three quarters of each is free.
+          if (p.raised === q.raised) expect(Math.abs(p.x - q.x)).toBeGreaterThanOrEqual(p.head * 0.72);
         }
-      // A long hand (as wide as its seat) stays on the screen.
-      for (const p of spots) {
-        expect(p.x * w - seatWidth(n, w) / 2).toBeGreaterThanOrEqual(0);
-        expect(p.x * w + seatWidth(n, w) / 2).toBeLessThanOrEqual(w);
-      }
-      // The stock lies under whoever sits in the middle, the caption under the stock,
-      // with room for the trainer above my hand.
-      const m = middleOf(n, h);
-      const half = isLow(h) ? 17 : 25; // the stock's
-      const above = boxes.filter((x) => x.l < w / 2 + half && x.r > w / 2 - half).map((x) => x.b);
-      expect(m.stock).toBeGreaterThanOrEqual(Math.max(0, ...above));
-      expect(m.caption).toBeGreaterThan(m.stock + 40);
-      expect(h - handRoom(h) - m.caption).toBeGreaterThanOrEqual(88);
-      // The caption (up to two lines) keeps clear of the seats beside it.
-      const cw = captionWidth(n, w, h);
-      expect(cw).toBeGreaterThanOrEqual(150);
-      expect(cw).toBeLessThanOrEqual(w - 20);
-      for (const p of spots)
-        if (p.top < m.caption + 46 && p.top + seatH > m.caption) expect(Math.abs(p.x * w - w / 2) - 45).toBeGreaterThanOrEqual(cw / 2 - 0.001);
+      // The stock: beside or above the caption, never over a seat or my hand.
+      const stock = { l: l.stock.left, r: l.stock.left + 46, t: l.stock.top, b: l.stock.top + 67 };
+      expect(stock.t).toBeGreaterThanOrEqual(Math.max(...l.seats.map((x) => x.front.top)) + frontH);
+      expect(stock.b <= l.middle.top || stock.r <= l.middle.left).toBe(true);
+      // The caption with the trainer under it (84 px) above my hand; where
+      // there is less, the caption gives way to the trainer (some 60 px).
+      const room = l.middle.bottom - l.middle.top;
+      expect(l.tight).toBe(room < 84);
+      expect([n, room >= (h < 600 ? 45 : 61)]).toEqual([n, true]);
+      if (n <= 3 && h >= 640) expect(l.tight).toBe(false);
+      if (h >= 740) expect(l.tight).toBe(false);
+      expect(l.middle.bottom).toBe(l.rail - HAND_BOTTOM - CARD_DIM[l.hand].h - 10);
+      // The buttons: whole, over the system bar.
+      expect(l.rail + 12 + l.button + 5).toBeLessThanOrEqual(h - bottom);
     }
-    expect(seatSize(3)).toBe("lg");
-    expect(seatSize(7)).toBe("sm");
   });
 
-  it.each([
-    [360, 440],
-    [360, 540],
-    [360, 600],
-    [412, 700],
-  ])("a remark hides nobody else's head, nor the caption, nor my hand (%i × %i)", (w, h) => {
+  it.each(PHONES)("a remark over the heads points at its own (%i × %i)", (w, h, top, bottom) => {
     for (let n = 1; n <= 7; n++) {
-      const size = headSize(n, h);
-      const heads = seatSpots(n, h).map((p) => ({ l: p.x * w - size / 2, r: p.x * w + size / 2, t: p.top, b: p.top + size }));
+      const l = tableLayout(n, w, h, { top, bottom });
       for (let i = 0; i < n; i++) {
-        const b = bubbleSpot(i, n, w, h);
-        expect(b.width).toBeGreaterThanOrEqual(118);
+        const b = bubbleSpot(i, l);
+        const seat = l.seats[i];
+        expect(b.width).toBeGreaterThanOrEqual(200);
         expect(b.left).toBeGreaterThanOrEqual(8);
         expect(b.left + b.width).toBeLessThanOrEqual(w - 8 + 0.001);
-        // The longest remark: 36 characters, some 8.6 px each, 19 px a line.
-        const lines = Math.ceil(36 / Math.floor((b.width - 27) / 8.6)) + (b.width < 150 ? 1 : 0);
-        const high = 18 + 19 * lines;
-        const box = { l: b.left, r: b.left + b.width, t: b.place === "above" ? b.y - high : b.y, b: b.place === "above" ? b.y : b.y + high };
-        expect([n, i, box.t >= -61]).toEqual([n, i, true]); // not under the phone's status bar
-        expect([n, i, box.b <= middleOf(n, h).caption + 4]).toEqual([n, i, true]);
-        heads.forEach((x, j) => {
-          if (j === i) return;
-          const over = Math.min(box.r, x.r) - Math.max(box.l, x.l) > 2 && Math.min(box.b, x.b) - Math.max(box.t, x.t) > 2;
-          expect([n, i, j, over]).toEqual([n, i, j, false]);
-        });
-        // The tail points at whoever speaks.
-        if (typeof b.tail === "number") {
-          expect(b.left + b.tail).toBeCloseTo(seatSpots(n, h)[i].x * w);
-          expect(b.tail).toBeGreaterThanOrEqual(14);
-          expect(b.tail).toBeLessThanOrEqual(b.width - 14);
-        } else expect(b.tail === "left" ? b.left - heads[i].r : heads[i].l - box.r).toBeCloseTo(8);
+        // Over everybody's head (no face is hidden), two lines of it on the screen.
+        for (const x of l.seats) expect(b.bottom).toBeLessThanOrEqual(x.top + x.head * 0.12);
+        expect(b.bottom - 57).toBeGreaterThanOrEqual(0);
+        expect(b.left + b.tail).toBeCloseTo(seat.x);
+        expect(b.tail).toBeGreaterThanOrEqual(14);
+        expect(b.tail).toBeLessThanOrEqual(b.width - 14);
+        // The tail reaches the speaker, and ends above the eyes.
+        expect(b.bottom + b.reach).toBeGreaterThanOrEqual(seat.top + seat.head * 0.05);
+        expect(b.bottom + b.reach).toBeLessThanOrEqual(seat.top + seat.head * 0.25);
       }
     }
   });
@@ -176,14 +168,10 @@ describe("layout", () => {
     expect(opponentsOf(4, 2)).toEqual([3, 0, 1]);
   });
 
-  it.each([
-    [360, 440],
-    [360, 540],
-    [360, 600],
-    [412, 700],
-  ])("fans any hand symmetrically beside its total (%i × %i)", (w, h) => {
+  it.each(PHONES)("fans any hand symmetrically beside its total (%i × %i)", (w, h, top, bottom) => {
+    const l = tableLayout(3, w, h, { top, bottom });
     for (let n = 1; n <= 12; n++) {
-      const d = CARD_DIM[handSize(h, n)];
+      const d = CARD_DIM[handSize(l, n)];
       const cards = Array.from({ length: n }, (_, i) => fanCard(i, n, d.w, w));
       expect(cards[0].rotate).toBeCloseTo(-cards[n - 1].rotate);
       expect(cards[0].dx).toBeCloseTo(-cards[n - 1].dx);
@@ -194,10 +182,10 @@ describe("layout", () => {
         const half = (d.w * Math.cos(a) + d.h * Math.sin(a)) / 2;
         expect(w / 2 + shift + c.dx - half).toBeGreaterThanOrEqual(2);
         expect(w / 2 + shift + c.dx + half).toBeLessThanOrEqual(w - 76); // the total: 60 px, 18 from the edge
-        // Above the buttons: the fan sits 16 px over them.
-        expect(c.dy + (d.w * Math.sin(a) + d.h * (Math.cos(a) - 1)) / 2).toBeLessThanOrEqual(16);
+        // Above the buttons.
+        expect(c.dy + (d.w * Math.sin(a) + d.h * (Math.cos(a) - 1)) / 2).toBeLessThanOrEqual(HAND_BOTTOM + 4);
         // Enough of every card shows its number.
-        if (n > 1 && n <= 9) expect(cards[1].dx - cards[0].dx).toBeGreaterThanOrEqual(d.w * 0.2);
+        if (w >= 360 && n > 1 && n <= 9) expect(cards[1].dx - cards[0].dx).toBeGreaterThanOrEqual(d.w * 0.2);
       }
     }
   });

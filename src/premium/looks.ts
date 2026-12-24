@@ -1,7 +1,8 @@
-// Looks: card decks, table felts and card backs. The classic set is free; the
+// Looks: card decks, tablecloths ("felt" in the ids) and card backs. The classic set is free; the
 // rest is Oczko Pro (or a 24 h trial for a rewarded ad). Home tables only:
 // cloth and wood, no lettering. Names and notes: the dictionary, by id.
 import { pl, type Strings } from "../i18n/pl";
+import type { ClothPattern } from "../ui/art";
 import type { BackPattern } from "../ui/cardArt";
 
 export type LookKind = "deck" | "felt" | "back";
@@ -22,8 +23,10 @@ export interface DeckLook {
 export interface FeltLook {
   id: string;
   kind: "felt";
-  /** Base colour; the felt texture lies over it (null: the texture alone). */
-  color: string | null;
+  /** The cloth and its embroidered hem. */
+  cloth: ClothPattern;
+  /** Its colour (while the drawing loads). */
+  color: string;
 }
 
 export interface BackLook {
@@ -52,11 +55,11 @@ export const DECKS: DeckLook[] = [
 ];
 
 export const FELTS: FeltLook[] = [
-  { id: "felt.green", kind: "felt", color: null },
-  { id: "felt.burgundy", kind: "felt", color: "#4A1626" },
-  { id: "felt.navy", kind: "felt", color: "#13304D" },
-  { id: "felt.walnut", kind: "felt", color: "#4A2E18" },
-  { id: "felt.graphite", kind: "felt", color: "#262C33" },
+  { id: "felt.green", kind: "felt", cloth: "weave", color: "#24503F" },
+  { id: "felt.burgundy", kind: "felt", cloth: "check", color: "#6B202B" },
+  { id: "felt.navy", kind: "felt", cloth: "dots", color: "#20385C" },
+  { id: "felt.walnut", kind: "felt", cloth: "linen", color: "#755838" },
+  { id: "felt.graphite", kind: "felt", cloth: "flowers", color: "#282220" },
 ];
 
 export const BACKS: BackLook[] = [

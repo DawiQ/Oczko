@@ -59,7 +59,7 @@ export function LimitSheet({
       <Text style={s.text}>{text}</Text>
       {showAd && (
         <Pressable onPress={watch} disabled={busy} style={s.ad} accessibilityRole="button" accessibilityLabel={str.premium.limit.adLabel(ad!.label)}>
-          <View style={s.play}>{busy ? <ActivityIndicator color={P.feltMuted} /> : <Text style={s.playText}>▶</Text>}</View>
+          <View style={s.play}>{busy ? <ActivityIndicator color={P.ink} /> : <Text style={s.playText}>▶</Text>}</View>
           <View style={{ flex: 1 }}>
             <Text style={s.adTitle}>{str.premium.limit.adTitle(ad!.label)}</Text>
             <Text style={s.adNote}>{failed ? str.premium.adFailed : str.premium.limit.adLength}</Text>
@@ -102,16 +102,16 @@ export function ProTag({ small }: { small?: boolean }) {
 const s = StyleSheet.create({
   title: { color: P.text, fontFamily: DISPLAY, fontSize: 22, paddingHorizontal: 18 },
   text: { color: P.textSoft, fontSize: 15, lineHeight: 21, marginBottom: 12 },
-  ad: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, borderRadius: 16, borderWidth: 1, borderColor: P.feltLine, backgroundColor: P.felt, paddingHorizontal: 14, marginBottom: 10 },
-  play: { width: 36, height: 36, borderRadius: 18, backgroundColor: P.feltDark, alignItems: "center", justifyContent: "center" },
-  playText: { color: P.feltMuted, fontSize: 14 },
+  ad: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, borderRadius: 9, borderWidth: 2, borderColor: P.ink, backgroundColor: P.cream, paddingHorizontal: 14, marginBottom: 10 },
+  play: { width: 36, height: 36, borderRadius: 18, backgroundColor: P.ochre, borderWidth: 2, borderColor: P.ink, alignItems: "center", justifyContent: "center" },
+  playText: { color: P.ink, fontSize: 14 },
   adTitle: { color: P.text, fontSize: 16, fontWeight: "700" },
-  adNote: { color: P.feltMuted, fontSize: 12 },
-  pro: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, borderRadius: 16, backgroundColor: P.accent, paddingHorizontal: 16 },
-  proTitle: { color: P.onAccent, fontSize: 16, fontWeight: "800" },
-  proNote: { color: P.onAccent, fontSize: 12, fontWeight: "600" },
-  badge: { backgroundColor: P.onAccent, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 },
-  badgeText: { color: P.accent, fontSize: 11, fontWeight: "800", letterSpacing: 1 },
+  adNote: { color: P.muted, fontSize: 13 },
+  pro: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, borderRadius: 9, borderWidth: 2, borderColor: P.ink, backgroundColor: P.ochre, paddingHorizontal: 16 },
+  proTitle: { color: P.ink, fontSize: 16, fontWeight: "800" },
+  proNote: { color: P.ink, fontSize: 13, fontWeight: "600" },
+  badge: { backgroundColor: P.accent, borderRadius: 4, paddingHorizontal: 9, paddingVertical: 2, transform: [{ rotate: "-3deg" }] },
+  badgeText: { color: P.onAccent, fontSize: 12.5, fontWeight: "800", letterSpacing: 1 },
   dismiss: { minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 4 },
   dismissText: { color: P.textSoft, fontSize: 15, fontWeight: "600" },
 });

@@ -15,6 +15,7 @@ import { Segmented } from "../ui/controls";
 import { DISPLAY } from "../ui/fonts";
 import { Header } from "../ui/Header";
 import { P } from "../ui/palette";
+import { Page } from "../ui/Paper";
 import { FONT_LICENSES } from "./licenses";
 
 type Topic = "family" | "bank" | "variants";
@@ -79,6 +80,7 @@ export function RulesScreen({ rules, onTutorial, onBack }: { rules: Rules; /** A
   ];
   return (
     <View style={s.screen}>
+      <Page />
       <View style={{ flex: 1 }} {...covered(licenses)}>
         <Header title={t.title} onBack={onBack} />
         <ScrollView contentContainerStyle={s.content}>
@@ -153,7 +155,7 @@ export function RulesScreen({ rules, onTutorial, onBack }: { rules: Rules; /** A
             </View>
             <Text style={s.small}>{t.yourSettings}</Text>
           </Section>
-          {onTutorial && <Button3D label={t.showExample} tone="dark" height={48} onPress={onTutorial} />}
+          {onTutorial && <Button3D label={t.showExample} tone="plain" height={48} onPress={onTutorial} />}
           <Pressable style={s.licensesLink} onPress={() => setLicenses(true)} accessibilityRole="button" accessibilityLabel={t.licenses}>
             <Text style={s.licensesText}>{t.licenses}</Text>
           </Pressable>
@@ -176,22 +178,22 @@ export function RulesScreen({ rules, onTutorial, onBack }: { rules: Rules; /** A
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: P.bg },
   licensesLink: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  licensesText: { color: P.muted, fontSize: 12.5, textDecorationLine: "underline" },
+  licensesText: { color: P.muted, fontSize: 13, textDecorationLine: "underline" },
   licensesTitle: { color: P.text, fontFamily: DISPLAY, fontSize: 20, paddingHorizontal: 18, paddingBottom: 4 },
-  licenseBody: { color: P.textSoft, fontSize: 11, lineHeight: 15 },
+  licenseBody: { color: P.textSoft, fontSize: 12.5, lineHeight: 15 },
   content: { paddingHorizontal: 16, paddingBottom: 24, gap: 10 },
-  panel: { backgroundColor: P.surface, borderColor: P.line, borderWidth: 1, borderRadius: 18, padding: 14, gap: 6 },
-  h: { color: P.text, fontSize: 15, fontWeight: "700" },
-  p: { color: P.textSoft, fontSize: 13.5, lineHeight: 20 },
+  panel: { backgroundColor: P.surface, borderColor: P.ink, borderWidth: 2, borderRadius: 9, padding: 14, gap: 6 },
+  h: { color: P.text, fontFamily: DISPLAY, fontSize: 20, lineHeight: 24 },
+  p: { color: P.textSoft, fontSize: 15, lineHeight: 22 },
   example: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 },
   sep: { borderTopWidth: 1, borderTopColor: P.line },
   cards: { flexDirection: "row", width: 104 },
-  exTitle: { color: P.text, fontSize: 14, fontWeight: "700" },
-  exText: { color: P.muted, fontSize: 12 },
-  exValue: { fontFamily: DISPLAY, fontSize: 18 },
+  exTitle: { color: P.text, fontFamily: DISPLAY, fontSize: 17 },
+  exText: { color: P.muted, fontSize: 13 },
+  exValue: { fontFamily: DISPLAY, fontSize: 22 },
   values: { flexDirection: "row", gap: 6 },
-  value: { flex: 1, backgroundColor: P.surface2, borderColor: P.line, borderWidth: 1, borderRadius: 10, paddingVertical: 7, alignItems: "center" },
-  valueTop: { color: P.text, fontFamily: DISPLAY, fontSize: 15 },
-  valueSub: { color: P.muted, fontSize: 12 },
-  small: { color: P.muted, fontSize: 11.5, marginTop: 4 },
+  value: { flex: 1, backgroundColor: P.surface2, borderColor: P.ink, borderWidth: 2, borderRadius: 9, paddingVertical: 7, alignItems: "center" },
+  valueTop: { color: P.text, fontFamily: DISPLAY, fontSize: 18 },
+  valueSub: { color: P.muted, fontSize: 13, textAlign: "center" },
+  small: { color: P.muted, fontSize: 12.5, marginTop: 4 },
 });

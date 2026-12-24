@@ -24,7 +24,7 @@ export function FuraStamp({ reduceMotion }: { reduceMotion: boolean }) {
   );
 }
 
-const COLORS = ["#E8925A", "#7FD3E6", "#FF8FA3", "#6FCF97", "#B39DFF", "#F3EEE2", "#F0B44C"];
+const COLORS = [P.accent, P.ochre, P.ok, P.pen, "#E88FA0", "#9DBB6A"];
 
 /** Falling confetti (once). */
 export function Confetti({ count = 28, reduceMotion }: { count?: number; reduceMotion: boolean }) {
@@ -117,18 +117,17 @@ const s = StyleSheet.create({
   stamp: {
     position: "absolute",
     alignSelf: "center",
-    bottom: 70,
-    borderWidth: 4,
-    borderColor: P.danger,
-    borderRadius: 10,
-    paddingHorizontal: 14,
+    bottom: 54,
+    borderWidth: 3.5,
+    borderColor: P.ink,
+    paddingHorizontal: 16,
     paddingVertical: 2,
-    backgroundColor: "rgba(58,29,34,0.88)",
+    backgroundColor: P.accent,
   },
-  stampText: { color: P.danger, fontFamily: DISPLAY, fontSize: 34 },
+  stampText: { color: P.paper, fontFamily: DISPLAY, fontSize: 34 },
   confetti: { position: "absolute", top: 0, width: 8, height: 14, borderRadius: 2 },
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(27,15,13,0.94)", alignItems: "center", justifyContent: "center", zIndex: 60, elevation: 60 },
   aces: { flexDirection: "row", gap: 12, marginBottom: 26 },
-  title: { color: "#FCF6E9", fontFamily: DISPLAY, fontSize: 44, lineHeight: 48, textAlign: "center" },
+  title: { color: P.paper, fontFamily: DISPLAY, fontSize: 44, lineHeight: 48, textAlign: "center" },
   sub: { color: "#F1DDBD", fontSize: 16, fontWeight: "600", marginTop: 14, textAlign: "center", paddingHorizontal: 24 },
 });

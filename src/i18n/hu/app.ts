@@ -44,7 +44,7 @@ export const app: typeof pl.app = {
   /** Settings rows of Oczko Pro, looks, ads' privacy and codes. */
   extra: {
     looks: "Megjelenés",
-    looksSub: "Paklik, posztók és hátlapok",
+    looksSub: "Paklik, terítők és hátlapok",
     hints: "Edzői tanácsok",
     hintsSub: (left: number) => `Mára maradt: ${left}. Továbbiak reklámért vagy az Oczko Pro csomaggal`,
     pro: "Oczko Pro",

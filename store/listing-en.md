@@ -62,7 +62,7 @@ Ranks from Nine up to Two aces, badges, statistics.
 
 OCZKO PRO
 Unlimited coach and analysis, tables for 7–8 people, 50 matches in your
-history, export, extended statistics, decks, felts and backs.
+history, export, extended statistics, decks, tablecloths and backs.
 The full game is free — Pro changes nothing in how the game is played.
 
 ## Category and age rating

@@ -300,9 +300,9 @@ describe("the two moves", () => {
     const snap = await snapshotsNow();
     expect(snap.phase).toBe("myTurn");
     expect(tones((await render(snap)).r)).toEqual(["plain", "plain"]);
-    expect(tones((await render(snap, { recommend: "hit" })).r)).toEqual(["accent", "dark"]);
+    expect(tones((await render(snap, { recommend: "hit" })).r)).toEqual(["accent", "plain"]);
     const at21 = { ...snap, view: { ...snap.view, myValue: { ...snap.view.myValue, total: 21 } } };
-    expect(tones((await render(at21)).r)).toEqual(["dark", "accent"]);
+    expect(tones((await render(at21)).r)).toEqual(["plain", "accent"]);
   });
 
   it("one panel at a time: a tip hides the trainer; a forced move has none", async () => {

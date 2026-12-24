@@ -1,116 +1,134 @@
-// Where the opponents sit on the felt: up to four in an arc over the top, from
-// my left to my right; more in a row along the top with one at each side. The
-// stock and the caption go under them. Pure; sizes in px where noted.
-
+// Where everything is at the table: the rivals' heads against the wall, the
+// table's edge, their cards on the cloth (from five rivals on in two rows, as
+// their heads), the stock, the caption with its panel, my hand, the wooden
+// rail. One pure function of the screen; px from the screen's top left corner.
 import { CARD_DIM } from "../ui/cards";
 
-export interface Spot {
-  /** Centre of the seat, as a share of the felt's width. */
+export interface SeatPlace {
+  /** The head: its middle, size and top. */
   x: number;
-  /** Top of the seat (its portrait), px. */
+  head: number;
   top: number;
+  /** The second row: it looks over the shoulders of the first. */
+  raised: boolean;
+  /** Cards, name and score on the cloth. */
+  front: { left: number; width: number; top: number };
 }
 
-export type SeatSize = "lg" | "md" | "sm";
-
-export function seatSize(opponents: number): SeatSize {
-  return opponents <= 3 ? "lg" : opponents <= 5 ? "md" : "sm";
+export interface TableLayout {
+  w: number;
+  h: number;
+  /** The bar over the heads: its top. */
+  bar: number;
+  /** Where the wall ends and the table begins. */
+  edge: number;
+  /** Where the wooden rail begins, and the height of its buttons. */
+  rail: number;
+  button: number;
+  /** From the edge. */
+  hem: { top: number; height: number };
+  /** The seats' fronts without a line for the status (it lies on the cards). */
+  compact: boolean;
+  seats: SeatPlace[];
+  /** In the middle, or (little room) left of the caption. */
+  stock: { left: number; top: number };
+  /** The caption and one panel under it (the trainer, a tip, the coach). */
+  middle: { left: number; right: number; top: number; bottom: number };
+  /** Room for the caption or a panel, not both (a full table on a low phone). */
+  tight: boolean;
+  hand: "xl" | "lg";
 }
 
-/** A felt with room for big heads and a big hand. */
-const isTall = (h: number): boolean => h >= 590;
+const BAR = 44;
+/** Heights of a seat's front: cards, name with the score; the status. */
+export const FRONT = { compact: 64, roomy: 97 };
+/** Between my hand's cards and the rail; what a leaning card needs above and below. */
+export const HAND_BOTTOM = 12;
+const LEAN = 10;
+const STOCK = CARD_DIM.md;
+/** What the caption and the trainer's panel need. */
+const PANEL = 92;
 
-/** A rival's head, px, on a felt `h` px high. */
-const HEAD: Record<SeatSize, { low: number; tall: number }> = { lg: { low: 64, tall: 84 }, md: { low: 56, tall: 68 }, sm: { low: 46, tall: 56 } };
-export const headSize = (opponents: number, h: number): number => HEAD[seatSize(opponents)][isTall(h) ? "tall" : "low"];
+/** A head's size on a middling phone (360 × 800). */
+const HEAD: Record<number, number> = { 1: 122, 2: 122, 3: 118, 4: 106, 5: 91, 6: 89, 7: 89 };
+const BACK_ROW_FROM = 5;
+const RAISE = 0.46;
+const BACK_SCALE = 0.94;
 
-/** A seat's height during a round, px: head, name, cards, status. */
-export const seatHeight = (opponents: number, h: number): number => headSize(opponents, h) + 74;
+const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
-/** A seat's width, px (a table of 7–8 has five seats side by side). */
-const SEAT_W: Record<SeatSize, number> = { lg: 98, md: 98, sm: 90 };
-export const seatWidth = (opponents: number, w: number): number => Math.min(SEAT_W[seatSize(opponents)], opponents >= 6 ? w / (opponents - 2) - 2 : Infinity);
+export function tableLayout(n: number, w: number, h: number, insets: { top: number; bottom: number }): TableLayout {
+  // −0.8 (tiny) … 0 (360 × 640) … 1 (360 × 800) … 1.6 (big).
+  const f = clamp((h - insets.top - insets.bottom - 592) / 160, -0.8, 1.6);
+  const two = n >= BACK_ROW_FROM;
+  const head = (HEAD[n] ?? 90) * (0.78 + 0.22 * f);
+  const bar = insets.top + (f < 0.5 ? 0 : 4);
+  const heads = two ? head * (BACK_SCALE + RAISE) : head;
+  const edge = bar + BAR - 4 + heads;
 
-/** From five opponents on: a row along the top and one seat at each side. */
-const ROWS_FROM = 5;
-const ROW: Record<number, number[]> = { 3: [0.2, 0.5, 0.8], 4: [0.125, 0.375, 0.625, 0.875], 5: [0.1, 0.3, 0.5, 0.7, 0.9] };
+  const button = f < 0.5 ? 54 : 62;
+  const rail = h - insets.bottom - 10 - (button + 5) - 12;
+  const hem = { top: 5, height: Math.round(28 + 12 * clamp(f, 0, 1)) };
 
-/** The seats at the sides (from the left edge; mirrored on the right). */
-const SIDE: Record<number, number> = { 5: 0.14, 6: 0.125, 7: 0.1 };
-
-const rowTop = (h: number) => Math.max(12, h * 0.03);
-
-/** Places of `n` opponents (n ≥ 1) on a felt `h` px high, from the left. */
-export function seatSpots(n: number, h: number): Spot[] {
-  if (n <= 0) return [];
-  if (n >= ROWS_FROM) {
-    const top = rowTop(h);
-    const side = Math.max(top + seatHeight(n, h) + 2, h * 0.3);
-    const x = SIDE[n];
-    return [{ x, top: side }, ...ROW[n - 2].map((rx) => ({ x: rx, top })), { x: 1 - x, top: side }];
-  }
-  const half = headSize(n, h) / 2;
-  const at = (y: number) => Math.max(12, y * h - half);
-  if (n === 1) return [{ x: 0.5, top: at(0.1) }];
-  return Array.from({ length: n }, (_, i) => {
-    const a = ((198 + (i * 144) / (n - 1)) * Math.PI) / 180;
-    return { x: 0.5 + 0.38 * Math.cos(a), top: at(0.4 + 0.3 * Math.sin(a)) };
+  // Heads side by side; with two rows every other one is behind.
+  const margin = two ? Math.max(40, head / 2 + 2) : w / n / 2;
+  const col = n > 1 ? (w - 2 * margin) / (n - 1) : w;
+  const frontTop = edge + hem.top + hem.height + (f < 0.5 ? 6 : 9);
+  const seats = Array.from({ length: n }, (_, i): SeatPlace => {
+    const raised = two && i % 2 === 1;
+    const x = n > 1 ? margin + i * col : w / 2;
+    const size = raised ? head * BACK_SCALE : head;
+    const width = Math.min(two ? 2 * col - 6 : col - 6, 2 * Math.min(x, w - x) - 6, 150);
+    return { x, head: size, raised, top: edge + 4 - size - (raised ? head * RAISE : 0), front: { left: x - width / 2, width, top: frontTop + (raised ? FRONT.compact + 2 : 0) } };
   });
+  const under = frontTop + (two ? 2 * FRONT.compact + 2 : FRONT.roomy);
+
+  // The biggest hand that leaves room for the caption and a panel; then the
+  // stock in the middle, if it fits above them.
+  const bottomOf = (size: "xl" | "lg") => rail - HAND_BOTTOM - CARD_DIM[size].h - LEAN;
+  const hand = bottomOf("xl") - under >= PANEL + 4 ? "xl" : "lg";
+  const bottom = bottomOf(hand);
+  const centred = bottom - under >= PANEL + STOCK.h + 16;
+  const top = under + (centred ? STOCK.h + 14 : 3);
+  return {
+    w,
+    h,
+    bar,
+    edge,
+    rail,
+    button,
+    hem,
+    compact: two,
+    seats,
+    stock: centred ? { left: (w - STOCK.w) / 2, top: under + 6 } : { left: 14, top: under + 5 },
+    middle: { left: centred ? 10 : 14 + STOCK.w + 10, right: 10, top, bottom },
+    tight: bottom - top < PANEL - 8,
+    hand,
+  };
 }
 
-/** A felt too low for the big stock (phones 640 dp high). */
-export const isLow = (h: number): boolean => h < 520;
-
-/** My hand of `n` cards: big ones on a tall felt, smaller ones on a low one or
- *  when there are so many that the big ones would hide their numbers. */
-export const handSize = (h: number, n = 1): "xl" | "lg" => (isTall(h) && n <= 7 ? "xl" : "lg");
-
-/** Height kept free at the bottom of the felt for my hand (with the fan's arc), px. */
-export const handRoom = (h: number): number => CARD_DIM[handSize(h)].h + 50;
-
-/** Tops of the stock and of the caption under it, px: below whoever sits in
- *  the middle of the top. */
-export function middleOf(n: number, h: number): { stock: number; caption: number } {
-  const above = n >= ROWS_FROM || n % 2 === 1 ? (n >= ROWS_FROM ? rowTop(h) : seatSpots(n, h)[(n - 1) / 2].top) + seatHeight(n, h) + 6 : 0;
-  const stock = Math.max(above, isLow(h) ? h * 0.3 : h * 0.44 - 40);
-  return { stock, caption: stock + (isLow(h) ? 43 : 70) + 6 };
-}
-
-/** The caption's widest, px: it may take two lines, and keeps between the
- *  side seats where they reach down to it. */
-export function captionWidth(n: number, w: number, h: number): number {
-  const top = middleOf(n, h).caption;
-  const seats = seatSpots(n, h).filter((s) => s.top < top + 46 && s.top + seatHeight(n, h) > top);
-  return Math.min(w - 20, ...seats.map((s) => 2 * (Math.abs(s.x - 0.5) * w - 45)));
-}
+/** My hand of `n` cards: smaller ones when the big ones would hide their numbers. */
+export const handSize = (l: TableLayout, n: number): "xl" | "lg" => (n <= 7 ? l.hand : "lg");
 
 export interface BubbleSpot {
-  /** Where it may spread, px from the left of the felt. */
+  /** Where it may spread. */
   left: number;
   width: number;
-  /** "above": its bottom edge; "beside": its top edge, px from the top of the
-   *  felt (above it: over the wooden rail). */
-  y: number;
-  place: "above" | "beside";
-  /** The tail: px from `left` ("above"), or the side the head is on. */
-  tail: number | "left" | "right";
+  /** Its bottom edge. */
+  bottom: number;
+  /** The tail: px from `left`, and how far down it reaches. */
+  tail: number;
+  reach: number;
 }
 
-/** Where rival `i` of `n` speaks: over its head, or beside it when somebody
- *  else's head is up there. Never over another head, the caption or my hand. */
-export function bubbleSpot(i: number, n: number, w: number, h: number): BubbleSpot {
-  const spot = seatSpots(n, h)[i];
-  const size = headSize(n, h);
-  const x = spot.x * w;
-  const atSide = n >= 2 && (i === 0 || i === n - 1);
-  if (atSide && n >= 4) {
-    const width = Math.min(210, w - 2 * (Math.min(x, w - x) + size / 2 + 8));
-    return i === 0 ? { left: x + size / 2 + 8, width, y: spot.top, place: "beside", tail: "left" } : { left: x - size / 2 - 8 - width, width, y: spot.top, place: "beside", tail: "right" };
-  }
-  // At a table of four the side seats keep clear of the head in the middle.
-  const width = atSide && n === 3 ? w / 2 - size / 2 - 12 : Math.min(200, w - 16);
-  const left = Math.min(Math.max(8, x - width / 2), w - 8 - width);
-  return { left, width, y: spot.top + 1, place: "above", tail: x - left };
+/** Where rival `i` speaks: over the heads, the tail pointing at its own. */
+export function bubbleSpot(i: number, l: TableLayout): BubbleSpot {
+  const seat = l.seats[i];
+  const width = Math.min(210, l.w - 16);
+  const left = clamp(seat.x - width / 2, 8, l.w - 8 - width);
+  const highest = Math.min(...l.seats.map((s) => s.top));
+  const bottom = highest + 4;
+  return { left, width, bottom, tail: seat.x - left, reach: Math.max(9, seat.top + seat.head * 0.1 - bottom) };
 }
 
 /** The opponents in seating order after me (they sit from my left round to my right). */

@@ -29,7 +29,8 @@ TypeScript. Gra na punkty, bez obstawiania: wygrana runda = +1 punkt.
 | 19 | Zestaw Huszonegyes (Węgry) | gotowe |
 | 20 | Nowy wygląd: własne karty, mrugający as, czcionka Brygada 1918 | gotowe |
 | 21 | Nowy wygląd: osiem postaci z pięcioma minami, odzywki w 9 językach | gotowe |
-| 22–23 | Nowy wygląd: stół i zeszyt, lobby jako stół (`PLAN.md` §14) | zaplanowane |
+| 22 | Nowy wygląd: rywale za stołem, obrusy z haftem, zeszyt w kratkę w całej aplikacji | gotowe |
+| 23 | Nowy wygląd: lobby jako stół, logo, ikona, grafiki sklepu (`PLAN.md` §14) | zaplanowane |
 
 ## Uruchomienie
 
@@ -49,7 +50,7 @@ npm start               # serwer Metro dla dev clienta
 | `npm run tournament` | kalibracja poziomów botów → `docs/BOTS.md`, `src/ai/calibration.ts` |
 | `npm run stats` | statystyki reguł z symulacji → `docs/STATS.md` |
 | `npm run screenshots` | zrzuty do sklepu 1080×1920 PL/EN (`tools/render-screenshots.js`, ekrany z `store/screenshots/src/`) |
-| `npm run art` | ikona, adaptive icon, splash, grafiki sklepu, ikony, sukno, bandy, karty, postacie (`tools/render-*.js`, Chromium przez Playwright) |
+| `npm run art` | ikona, adaptive icon, splash, grafiki sklepu, pokój (tapeta, deski, obrusy, papier, ikony), karty, postacie (`tools/render-*.js`, Chromium przez Playwright) |
 | `node build.js` | build: menu (APK / AAB / iOS przez Xcode lub EAS); `--aab`, `--install`, `--clean`, `--ios --team …`, `--ios --eas` |
 | `npx tsx tools/find-tutorial-seed.ts` | szuka ziarna samouczka (sprawdzane testem) |
 | `npm run sounds` | syntetyzuje dźwięki (`tools/render-sounds.py`, numpy) |
@@ -84,9 +85,9 @@ src/game/               logika gry bez Reacta
   pace.ts               tempo: wolne / normalne / szybkie
   useGame.ts            jedyne spoiwo z Reactem (autozapis, statystyki, sprzątanie)
 src/table/              stół (makiety 4–8), działa na dowolnym TableGame
-  TableScreen.tsx       bandy z drewna, sukno, rywale na łuku, talia, podpis „na żywo”,
+  TableScreen.tsx       ściana, rywale za stołem, obrus, talia, podpis „na żywo”, deski,
                         moja ręka (wachlarz + wynik), Dobieram / Starczy / Pokaż wynik, menu ☰
-  OpponentSeat.tsx      postać z miną, punkty, karty (rewersy / odkryte), status, BANK, rozdający
+  OpponentSeat.tsx      głowa z miną; na obrusie karty, imię, kreski, status; BANK, rozdający
   banter.ts, Bubble     miny i odzywki rywali (tylko z tego, co widać na stole), dymki
   Hand.tsx              wachlarz z animacją dobrania (lot + obrót)
   Effects.tsx           stempel „Fura!”, „Perskie oczko!” (promienie, asy, konfetti), konfetti
@@ -121,7 +122,7 @@ src/lan/                gra ze znajomymi przez Wi‑Fi (z Pana, dopasowana)
 src/premium/            z Pana, dopasowane: RevenueCat (`store.ts`, `noStore`), AdMob rewarded + UMP
                         (`ads.ts`, `noAds`), portfel dzienny (`wallet.ts`), PremiumProvider (bez
                         providera: wszystko odblokowane), Paywall, LimitSheet, kody, wygląd
-                        (talie, sukna, rewersy; host Pro narzuca wygląd gościom Wi‑Fi)
+                        (talie, obrusy, rewersy; host Pro narzuca wygląd gościom Wi‑Fi)
 src/storage/lan.ts      oczko.lanStats.v1: imię przy stole, wyniki przez Wi‑Fi
 src/storage/save.ts     trwająca partia (oczko.save.v1), walidacja całego stanu
 src/storage/stats.ts    statystyki (oczko.stats.v1), czyste reduktory, aktualizacje po kolei
@@ -129,7 +130,8 @@ src/storage/kv.ts       KV (AsyncStorage / pamięć), readJSON z walidatorem (z�
                         updater: odczyt–zmiana–zapis po kolei; nieudany odczyt nigdy nie nadpisuje danych
 src/ui/                 paleta (akcent Miedź), Button3D, BottomSheet, Dialog (useConfirm), Header,
                         Portrait, CardFace/CardBack (cards.tsx + cardArt.ts), haptyka, czcionka, ikony
-tools/                  render-art.js (ikona, adaptive icon, splash), render-game-art.js (ikony),
+tools/                  render-art.js (ikona, adaptive icon, splash), render-game-art.js (tapeta, deski,
+                        obrusy i hafty, papier w kratkę, kreski, ikony),
                         render-cards.js (figury, asy, kolory, rewersy → assets/cards),
                         render-people.js (postacie × miny → assets/people, WebP)
 ```
@@ -153,7 +155,7 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
   tekst (W/D/K, J/Q/K, В/Д/К), a kolory są barwione tuszem talii, więc każda
   talia Pro i każdy język działa na tych samych plikach.
 - Rozmiary: xxl (perskie oczko), xl / lg (moja ręka na wysokim / niskim
-  suknie, `handSize`), md (talia), sm (ręce w rzędzie — sam duży indeks),
+  ekranie, `handSize`), md (talia), sm (ręce w rzędzie — sam duży indeks),
   xs (zakryte karty rywali).
 - Rewersy Pro: oczka, gwiazdy haftem krzyżykowym, cerata w kratkę.
 
@@ -175,17 +177,22 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
 
 ## Stół
 
-- Rywale na łuku nad stołem (od mojej lewej), mniejsze głowy przy 6–7
-  rywalach i na niskich ekranach; ich karty zakryte do odsłonięcia (ujawniona fura od razu).
-- Na koniec rundy ręce odsłaniają się po kolei, potem panel z wynikiem.
+- Rywale siedzą za stołem, od pięciu w dwóch rzędach; ich karty, imiona
+  i punkty (kreski) leżą na obrusie, karty zakryte do odsłonięcia (ujawniona
+  fura od razu).
+- Cały układ liczy jedna czysta funkcja `tableLayout` (`layout.ts`) z rozmiaru
+  ekranu i belek systemowych. Test sprawdza siedem telefonów od 320×568 do
+  412×915 przy 1–7 rywalach: nikt nikogo nie zasłania, trener mieści się nad
+  ręką. Gdy brak miejsca na talię pośrodku, leży obok podpisu.
+- Na koniec rundy ręce odsłaniają się po kolei, potem kartka z zeszytu:
+  czerwone kółko wokół wyniku z punktem, fura przekreślona, punkty kreskami.
+- Obrus: tkanina i haftowany brzeg (`Cloth` w `lookStyle.tsx`); cztery obrusy
+  Pro (krata, kropki z koronką, len, czarny w kwiaty). Kafelki z
+  `tools/render-game-art.js`, układane przez `Tiled` w naturalnym rozmiarze.
 - Stemple „Fura!” i „Perskie oczko!” są rysowane w kodzie (`src/table/Effects.tsx`,
-  tekst w czcionce nagłówków + `Animated`), więc skalują się bez bitmap; postacie, sukno,
-  bandy, ikony i grafiki sklepu — z `tools/render-*.js`.
+  tekst w czcionce nagłówków + `Animated`), więc skalują się bez bitmap.
 - „Dobieram” i „Starczy” wyglądają tak samo, dopóki nic nie przemawia za
   jednym z nich (21, trener, samouczek).
-- Przy 5–7 rywalach: rząd u góry i po jednym miejscu z boków; na niskich
-  ekranach mniejsza talia (`layout.ts`, test sprawdza, że nikt nikogo nie
-  zasłania na 360×640).
 - „Furę widać od razu” wyłączone: przy stole z innymi ludźmi ukryta fura
   wygląda jak „Starczy” także w czasie (najpierw karta, po pauzie słowo).
 - Błąd ekranu pokazuje komunikat z powrotem do lobby (`src/ui/ErrorBoundary.tsx`).
@@ -194,6 +201,14 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
   ruch” — bez ruchu.
 - Dostępność: podpis „na żywo” (`accessibilityLiveRegion`), etykiety kart
   i miejsc, cele ≥ 44 px, nakładki `accessibilityViewIsModal`.
+
+## Papier i pióra
+
+- Każdy ekran poza stołem to strona zeszytu (`Page` z `src/ui/Paper.tsx`):
+  papier w kratkę, tusz, czerwone i niebieskie pióro. Kolory: `palette.ts`.
+- Wybór zaznacza czerwone kółko (`Ring`), przełącznik to pole z ptaszkiem,
+  punkty to kreski (`Tally`), przyciski to drewniane płytki (`Button3D`),
+  zakładki leżą na deskach stołu (`Wood`).
 
 ## Profil
 
@@ -222,7 +237,7 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
   historia 10 partii, Wi‑Fi do 4 osób.
 - Pro: trener i analiza bez limitu, stoły 7–8 osób (lokalnie i Wi‑Fi —
   wystarczy gospodarz z Pro), 50 partii w historii, eksport, rozszerzone
-  statystyki, talie, sukna i rewersy.
+  statystyki, talie, obrusy i rewersy.
 - Portfel dzienny bez Pro (`oczko.premium.v1`, reset o północy):
   3 podpowiedzi trenera, 1 analiza, 1 stół 7–8 osób. Reklama z nagrodą:
   +1 do wybranego limitu albo wygląd na 24 h — tylko na żądanie, nigdy

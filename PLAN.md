@@ -805,9 +805,11 @@ i nowy styl są obok siebie.
 - Różnica wobec makiety: dymki nie wstrzymują gry, a słowo o wyniku pada na
   panelu końca rundy (postać wychyla się zza niego), nie przed nim.
 
-### Etap 22 — Stół i zeszyt
+### Etap 22 — Stół i zeszyt ✅
 - Rywale za stołem, obrus z haftem, wyniki i punkty (kreski) w zeszycie,
   nowa paleta w całej aplikacji (profil, zasady, Pro), obrusy Pro.
+- Układ stołu od nowa (`tableLayout`, testy na siedmiu telefonach), kartka
+  z wynikami, trener i wskazówki jako notatki, wszystkie ekrany na papierze.
 
 ### Etap 23 — Lobby jako stół
 - Lobby = stół przed rozdaniem, bez ekranu „Nowa gra”; logo z okiem, ikona,

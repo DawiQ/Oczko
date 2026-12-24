@@ -8,6 +8,7 @@ import { useStrings } from "../i18n";
 import { Button3D } from "./Button3D";
 import { DISPLAY } from "./fonts";
 import { P } from "./palette";
+import { Page } from "./Paper";
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -29,6 +30,7 @@ function Crash({ onBack }: { onBack: () => void }) {
   const str = useStrings();
   return (
     <View style={s.screen} accessibilityRole="alert">
+      <Page />
       <Text style={s.title} accessibilityRole="header">
         {str.ui.crash.title}
       </Text>

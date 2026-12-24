@@ -12,15 +12,18 @@ import { Button3D } from "../ui/Button3D";
 import { DISPLAY } from "../ui/fonts";
 import { Header } from "../ui/Header";
 import { P } from "../ui/palette";
+import { Page } from "../ui/Paper";
 import { roundFace } from "../table/banter";
 import { CardRow } from "../table/CardRow";
+import { Cloth } from "../ui/lookStyle";
 import { Portrait } from "../ui/Portrait";
+import { Tally } from "../ui/Tally";
 import { analyze, summarize, type Grade } from "./analysis";
 import { recordTitle } from "./HistoryScreen";
 import { replay, type Frame, type HistoryRecord } from "./record";
 
 const KNOB = 18;
-const GRADE_COLOR: Record<Grade, string> = { best: P.ok, good: "#B9D86A", risky: "#F0B44C", mistake: P.danger };
+const GRADE_COLOR: Record<Grade, string> = { best: P.ok, good: "#56741C", risky: "#8A6410", mistake: P.danger };
 
 function frameText(r: HistoryRecord, f: Frame, s: Strings): string {
   const t = s.history.replay;
@@ -71,6 +74,7 @@ export function ReplayScreen({
   if (!ok)
     return (
       <View style={s.screen}>
+        <Page />
         <Header title={t.title} onBack={onBack} />
         <Text style={s.empty}>{t.cannot}</Text>
       </View>
@@ -98,6 +102,7 @@ export function ReplayScreen({
 
   return (
     <View style={s.screen}>
+      <Page />
       <Header title={t.title} subtitle={recordTitle(record, str)} onBack={onBack} />
       <ScrollView contentContainerStyle={s.content}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
@@ -105,13 +110,14 @@ export function ReplayScreen({
             const on = frames[k].roundNo === f.roundNo;
             return (
               <Pressable key={k} style={[s.chip, on && s.chipOn]} onPress={() => setI(k)} accessibilityRole="button" accessibilityLabel={t.round(r + 1)} accessibilityState={{ selected: on }}>
-                <Text style={[s.chipText, on && { color: P.text }]}>{r + 1}</Text>
+                <Text style={[s.chipText, on && { color: P.ink }]}>{r + 1}</Text>
               </Pressable>
             );
           })}
         </ScrollView>
 
         <View style={s.board}>
+          <Cloth />
           {record.setup.seats.map((seat, k) => {
             const hand = round.hands[k];
             const v = handValue(hand, f.match.rules);
@@ -134,8 +140,10 @@ export function ReplayScreen({
                   )}
                 </View>
                 <CardRow cards={hand} />
-                <Text style={[s.total, v.bust && { color: P.danger }, special !== null && { color: P.accent }]}>{v.persian ? "AA" : v.total}</Text>
-                <Text style={s.points}>{f.match.scores[k]}</Text>
+                <Text style={[s.total, v.bust && s.totalBust]}>{v.persian ? str.table.persianShort : v.total}</Text>
+                <View style={s.points}>
+                  <Tally n={f.match.scores[k]} height={14} maxWidth={44} color={P.clothText} />
+                </View>
               </View>
             );
           })}
@@ -162,7 +170,7 @@ export function ReplayScreen({
           {sum ? (
             <Text style={s.sumText}>{t.summary(sum)}</Text>
           ) : (
-            <Button3D label={busy ? t.analysing : t.analyse} tone="dark" height={46} disabled={busy} onPress={() => void runAnalysis()} />
+            <Button3D label={busy ? t.analysing : t.analyse} tone="plain" height={46} disabled={busy} onPress={() => void runAnalysis()} />
           )}
         </View>
       </ScrollView>
@@ -213,28 +221,29 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 24, gap: 12 },
   empty: { color: P.muted, textAlign: "center", marginTop: 40, paddingHorizontal: 24 },
   chips: { gap: 6 },
-  chip: { minWidth: 44, minHeight: 44, borderRadius: 12, backgroundColor: P.surface2, borderWidth: 1, borderColor: P.line, alignItems: "center", justifyContent: "center" },
-  chipOn: { borderColor: P.accent },
+  chip: { minWidth: 44, minHeight: 44, borderRadius: 9, backgroundColor: P.surface2, borderWidth: 2, borderColor: P.ink, alignItems: "center", justifyContent: "center" },
+  chipOn: { backgroundColor: P.ochre },
   chipText: { color: P.muted, fontFamily: DISPLAY, fontSize: 15 },
-  board: { backgroundColor: P.felt, borderRadius: 18, padding: 10, gap: 6 },
-  seat: { flexDirection: "row", alignItems: "center", gap: 8, padding: 6, borderRadius: 12 },
-  seatActing: { backgroundColor: "rgba(232,146,90,0.18)" },
+  board: { borderColor: P.ink, borderWidth: 3, padding: 6, gap: 2, overflow: "hidden" },
+  seat: { flexDirection: "row", alignItems: "center", gap: 8, padding: 6, borderRadius: 9 },
+  seatActing: { backgroundColor: "rgba(246,207,130,0.2)" },
   name: { width: 70 },
-  nameText: { color: P.feltText, fontSize: 12.5, fontWeight: "700" },
-  special: { color: P.accent, fontSize: 10.5, fontWeight: "700" },
-  total: { width: 30, textAlign: "right", color: P.text, fontFamily: DISPLAY, fontSize: 16 },
-  points: { width: 26, textAlign: "right", color: P.feltMuted, fontSize: 12, fontWeight: "700" },
-  caption: { backgroundColor: P.surface, borderRadius: 14, padding: 12, gap: 4, borderWidth: 1, borderColor: P.line },
+  nameText: { color: P.clothText, fontSize: 13, fontWeight: "700" },
+  special: { color: P.clothGold, fontSize: 12.5, fontWeight: "700" },
+  total: { width: 34, textAlign: "right", color: P.clothText, fontFamily: DISPLAY, fontSize: 20 },
+  totalBust: { color: P.clothSoft, textDecorationLine: "line-through" },
+  points: { width: 46, alignItems: "flex-end" },
+  caption: { backgroundColor: P.surface, borderRadius: 9, padding: 12, gap: 4, borderWidth: 2, borderColor: P.ink },
   captionText: { color: P.text, fontSize: 15, fontWeight: "700" },
-  grade: { fontSize: 12.5, fontWeight: "700" },
+  grade: { fontSize: 13, fontWeight: "700" },
   seek: { height: 44, justifyContent: "center" },
   seekTrack: { height: 8, borderRadius: 4, backgroundColor: P.surface2, overflow: "hidden" },
   knob: { position: "absolute", width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: P.text },
   seekFill: { height: 8, backgroundColor: P.accent },
   controls: { flexDirection: "row", justifyContent: "center", gap: 18 },
-  ctl: { width: 56, height: 48, borderRadius: 14, backgroundColor: P.surface2, alignItems: "center", justifyContent: "center" },
+  ctl: { width: 56, height: 48, borderRadius: 9, backgroundColor: P.surface2, alignItems: "center", justifyContent: "center" },
   ctlText: { color: P.text, fontSize: 18, fontWeight: "800" },
-  counter: { color: P.muted, fontSize: 12, textAlign: "center" },
+  counter: { color: P.muted, fontSize: 13, textAlign: "center" },
   analysis: { marginTop: 4 },
   sumText: { color: P.textSoft, fontSize: 13.5, lineHeight: 20 },
 });

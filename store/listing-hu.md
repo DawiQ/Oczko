@@ -65,7 +65,7 @@ Rangok a Kilencestől a Két ászig, jelvények, statisztikák.
 
 OCZKO PRO
 Korlátlan edző és elemzés, asztalok 7–8 főnek, 50 parti az előzményekben,
-exportálás, bővített statisztikák, paklik, posztók és hátlapok.
+exportálás, bővített statisztikák, paklik, terítők és hátlapok.
 A teljes játék ingyenes — a Pro semmit sem változtat a játék menetén.
 
 ## Kategória és korhatár-besorolás

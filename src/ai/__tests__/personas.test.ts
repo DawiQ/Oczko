@@ -8,7 +8,7 @@ describe("personas", () => {
     expect(new Set(PERSONAS.map((p) => pl.personas[p.id].name)).size).toBe(PERSONAS.length);
     expect(new Set(PERSONAS.map((p) => p.color)).size).toBe(PERSONAS.length);
     expect(PERSONAS.length).toBeGreaterThanOrEqual(8);
-    expect(personaById("hrabia")?.color).toBe("#B39DFF");
+    expect(personaById("hrabia")?.color).toBe("#7A2230");
     expect(pl.personas.hrabia.name).toBe("Hrabia");
     expect(personaById("nikt")).toBeUndefined();
   });

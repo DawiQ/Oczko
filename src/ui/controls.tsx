@@ -1,10 +1,11 @@
-// Form controls of the dark UI: segmented choice, − n + counter, switch row,
-// section label. Touch targets ≥ 44 px.
-import { Pressable, StyleSheet, Switch, Text, View, type StyleProp, type ViewStyle } from "react-native";
+// Form controls, as written in the notebook: a choice circled with a pen, a
+// − n + counter, a row with a box to tick, a section's heading. Touch targets ≥ 44 px.
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useStrings } from "../i18n";
 import { DISPLAY } from "./fonts";
 import { P } from "./palette";
+import { Ring } from "./Paper";
 
 export function Label({ children }: { children: string }) {
   return (
@@ -56,15 +57,19 @@ export function Segmented<T extends string | number>({
             return (
               <Pressable
                 key={String(o.value)}
-                style={[s.segItem, on && s.segOn]}
+                style={s.segItem}
                 onPress={() => onChange(o.value)}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
                 accessibilityLabel={o.sub ? `${o.label}, ${o.sub}` : o.label}
               >
-                <Text style={[s.segText, on && s.segTextOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                  {o.label}
-                </Text>
+                <View style={s.segWord}>
+                  {/* Chosen: circled with the red pen. */}
+                  <Text style={[s.segText, on && s.segTextOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                    {o.label}
+                  </Text>
+                  {on && <Ring />}
+                </View>
                 {o.sub ? <Text style={s.segSub}>{o.sub}</Text> : null}
               </Pressable>
             );
@@ -123,40 +128,30 @@ export function SwitchRow({ label, sub, value, onChange }: { label: string; sub?
         <Text style={s.switchText}>{label}</Text>
         {sub ? <Text style={s.switchSub}>{sub}</Text> : null}
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: P.accent, false: P.line }} thumbColor={P.text} importantForAccessibility="no" />
+      <View style={s.box}>{value && <Text style={s.tick} allowFontScaling={false}>✓</Text>}</View>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  label: { color: P.muted, fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.7, marginTop: 14, marginBottom: 7 },
-  seg: { gap: 6 },
-  segRow: { flexDirection: "row", gap: 6 },
+  label: { color: P.text, fontFamily: DISPLAY, fontSize: 19, marginTop: 14, marginBottom: 4 },
+  seg: { gap: 2 },
+  segRow: { flexDirection: "row", gap: 4 },
   segEmpty: { flex: 1, minWidth: 64 },
-  segItem: {
-    flex: 1,
-    minWidth: 64,
-    minHeight: 46,
-    borderRadius: 12,
-    backgroundColor: P.surface2,
-    borderWidth: 1,
-    borderColor: P.line,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 6,
-    paddingVertical: 6,
-  },
-  segOn: { borderColor: P.accent, backgroundColor: "#3A2C25" },
-  segText: { color: P.textSoft, fontSize: 13.5, fontWeight: "700", textAlign: "center" },
-  segTextOn: { color: P.text },
-  segSub: { color: P.muted, fontSize: 10.5, marginTop: 2, textAlign: "center" },
-  counter: { flexDirection: "row", alignItems: "center", backgroundColor: P.surface2, borderRadius: 12, borderWidth: 1, borderColor: P.line },
+  segItem: { flex: 1, minWidth: 64, minHeight: 48, alignItems: "center", justifyContent: "center", paddingVertical: 4 },
+  segWord: { maxWidth: "100%", minWidth: 46, paddingHorizontal: 8, paddingVertical: 5, alignItems: "center" },
+  segText: { color: P.muted, fontFamily: DISPLAY, fontSize: 16.5, lineHeight: 21, textAlign: "center" },
+  segTextOn: { color: P.pen },
+  segSub: { color: P.muted, fontSize: 12.5, marginTop: 1, textAlign: "center" },
+  counter: { flexDirection: "row", alignItems: "center", backgroundColor: P.cream, borderRadius: 9, borderWidth: 2, borderColor: P.ink },
   counterZero: { opacity: 0.85 },
   counterBtn: { width: 36, height: 44, alignItems: "center", justifyContent: "center" },
-  counterSign: { color: P.textSoft, fontSize: 20, fontWeight: "700" },
-  counterValue: { width: 22, textAlign: "center", color: P.text, fontFamily: DISPLAY, fontSize: 17 },
+  counterSign: { color: P.text, fontSize: 22, fontWeight: "700" },
+  counterValue: { width: 22, textAlign: "center", color: P.pen, fontFamily: DISPLAY, fontSize: 19 },
   dim: { opacity: 0.3 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: P.line },
-  switchText: { color: P.text, fontSize: 15, fontWeight: "600" },
-  switchSub: { color: P.muted, fontSize: 12, marginTop: 2 },
+  switchText: { color: P.text, fontFamily: DISPLAY, fontSize: 17 },
+  switchSub: { color: P.muted, fontSize: 13, marginTop: 1 },
+  box: { width: 28, height: 28, borderWidth: 2.5, borderColor: P.ink, borderRadius: 4, backgroundColor: P.surface, alignItems: "center", justifyContent: "center" },
+  tick: { color: P.accent, fontSize: 28, lineHeight: 30, fontWeight: "900", position: "absolute", top: -9, left: 1 },
 });

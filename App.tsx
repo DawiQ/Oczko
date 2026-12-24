@@ -54,7 +54,7 @@ import { LooksScreen } from "./src/premium/LooksScreen";
 import { PremiumProvider, usePremium } from "./src/premium/PremiumProvider";
 import type { StoreApi } from "./src/premium/store";
 import type { Reward } from "./src/premium/wallet";
-import { DISPLAY_FONT } from "./src/ui/fonts";
+import { DISPLAY, DISPLAY_FONT } from "./src/ui/fonts";
 import { setHapticsEnabled } from "./src/ui/haptics";
 import { P } from "./src/ui/palette";
 import { initSounds, setSoundEnabled } from "./src/ui/sound";
@@ -579,8 +579,8 @@ function SettingsExtra({ hintsLeft, onLooks, onMoreHints }: { hintsLeft: number;
       accessibilityHint={sub}
       style={{ minHeight: 56, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: P.line }}
     >
-      <Text style={{ color: P.text, fontSize: 15, fontWeight: "600" }}>{label}</Text>
-      <Text style={{ color: P.muted, fontSize: 12, marginTop: 2 }}>{sub}</Text>
+      <Text style={{ color: P.text, fontFamily: DISPLAY, fontSize: 17 }}>{label}</Text>
+      <Text style={{ color: P.muted, fontSize: 13, marginTop: 1 }}>{sub}</Text>
     </Pressable>
   );
   return (

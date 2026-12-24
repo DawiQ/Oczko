@@ -43,7 +43,7 @@ export const app: typeof pl.app = {
   /** Settings rows of Oczko Pro, looks, ads' privacy and codes. */
   extra: {
     looks: "Izgled",
-    looksSub: "Špilovi, čoje i poleđine",
+    looksSub: "Špilovi, stolnjaci i poleđine",
     hints: "Savjeti trenera",
     hintsSub: (left: number) => `Danas je preostalo: ${left}. Više uz reklamu ili s Oczko Pro`,
     pro: "Oczko Pro",

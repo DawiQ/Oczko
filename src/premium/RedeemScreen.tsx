@@ -9,6 +9,7 @@ import { pl, useStrings, type Strings } from "../i18n";
 import { Button3D } from "../ui/Button3D";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
+import { Page } from "../ui/Paper";
 import { usePremium } from "./PremiumProvider";
 import { cleanPromoCode } from "./store";
 
@@ -86,6 +87,7 @@ export function RedeemScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={[s.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 14 }]} accessibilityViewIsModal>
+      <Page />
       <View style={s.top}>
         <Pressable onPress={onClose} style={s.close} accessibilityRole="button" accessibilityLabel={str.common.close} hitSlop={6}>
           <Text style={s.closeText}>×</Text>
@@ -233,17 +235,17 @@ function Step({ n, text, on }: { n: number; text: string; on?: boolean }) {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: P.bg, zIndex: 110, elevation: 110 },
   top: { flexDirection: "row", paddingHorizontal: 12 },
-  close: { width: 44, height: 44, borderRadius: 22, backgroundColor: P.surface, alignItems: "center", justifyContent: "center" },
-  closeText: { color: P.textSoft, fontSize: 26, lineHeight: 28 },
+  close: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  closeText: { color: P.text, fontSize: 34, lineHeight: 38 },
   content: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 24, gap: 12 },
   title: { color: P.text, fontFamily: DISPLAY, fontSize: 30, lineHeight: 36, textAlign: "center" },
   lead: { color: P.textSoft, fontSize: 15, lineHeight: 21, textAlign: "center" },
   input: {
     marginTop: 6,
     minHeight: 58,
-    borderRadius: 16,
+    borderRadius: 9,
     borderWidth: 2,
-    borderColor: P.line,
+    borderColor: P.ink,
     backgroundColor: P.surface,
     color: P.text,
     fontSize: 22,
@@ -253,8 +255,8 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
   },
   error: { color: P.danger, fontSize: 14, textAlign: "center" },
-  fine: { color: P.muted, fontSize: 12, lineHeight: 17, textAlign: "center" },
-  steps: { gap: 12, marginVertical: 8, padding: 16, borderRadius: 16, backgroundColor: P.surface },
+  fine: { color: P.muted, fontSize: 13, lineHeight: 17, textAlign: "center" },
+  steps: { gap: 12, marginVertical: 8, padding: 16, borderRadius: 9, backgroundColor: P.surface },
   step: { flexDirection: "row", alignItems: "center", gap: 12 },
   stepNo: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: P.line, alignItems: "center", justifyContent: "center" },
   stepNoOn: { backgroundColor: P.accent, borderColor: P.accent },

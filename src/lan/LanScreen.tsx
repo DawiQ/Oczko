@@ -26,6 +26,7 @@ import { useConfirm } from "../ui/Dialog";
 import { DISPLAY } from "../ui/fonts";
 import { Header } from "../ui/Header";
 import { P } from "../ui/palette";
+import { Page } from "../ui/Paper";
 import { Portrait } from "../ui/Portrait";
 import { joinLink, parseJoinLink, parseTableCode, tableCode } from "./code";
 import { advertise, useTables, type FoundTable, type TableAd } from "./discovery";
@@ -193,6 +194,7 @@ export function LanScreen({
 
   return (
     <View style={s.screen}>
+      <Page />
       <Header title={str.lan.menu.title} subtitle={str.lan.menu.subtitle} onBack={onExit} />
       <ScrollView contentContainerStyle={s.content}>
         <Label>{str.lan.menu.nameLabel}</Label>
@@ -208,7 +210,7 @@ export function LanScreen({
         />
         <View style={{ height: 14 }} />
         <Button3D label={str.lan.menu.host} big onPress={() => void startHost()} testID="lan-host" />
-        <Button3D label={str.lan.menu.join} tone="dark" height={52} onPress={() => setStep({ name: "join" })} style={{ marginTop: 10 }} testID="lan-join" />
+        <Button3D label={str.lan.menu.join} tone="plain" height={52} onPress={() => setStep({ name: "join" })} style={{ marginTop: 10 }} testID="lan-join" />
         {error && <Text style={s.error}>{error}</Text>}
         <Text style={s.note}>{str.lan.menu.note(pro, FREE_LAN_SEATS, MAX_LAN_SEATS)}</Text>
         {stats.matches + stats.rounds > 0 && (
@@ -279,6 +281,7 @@ function HostFlow({ host, kv, banter, onLeave, getIp }: { host: LanHost; kv: KV;
   const t = host.table;
   return (
     <View style={s.screen}>
+      <Page />
       <Header title={t.name} subtitle={str.lan.host.subtitle} onBack={onLeave} />
       <ScrollView contentContainerStyle={s.content}>
         <View style={s.codeCard}>
@@ -301,7 +304,7 @@ function HostFlow({ host, kv, banter, onLeave, getIp }: { host: LanHost; kv: KV;
           ))}
         </View>
         {view.slots.length < view.maxSeats && (
-          <Button3D label={str.lan.host.addSeat} tone="dark" height={44} onPress={() => host.addSeat()} style={{ marginTop: 10 }} />
+          <Button3D label={str.lan.host.addSeat} tone="plain" height={44} onPress={() => host.addSeat()} style={{ marginTop: 10 }} />
         )}
         <Label>{str.lan.host.mode}</Label>
         <Segmented
@@ -351,7 +354,7 @@ function SlotRow({ slot, index, host }: { slot: LobbySlot; index: number; host: 
     case "guest":
       return (
         <View style={s.slot}>
-          <Portrait name={slot.name} size={40} color="#8FD3FF" />
+          <Portrait name={slot.name} size={40} color={P.pen} />
           <Text style={s.slotName}>{slot.name}</Text>
           <Text style={[s.small, { color: slot.online ? P.ok : P.muted }]}>{slot.online ? str.lan.slot.online : str.lan.slot.offline}</Text>
           <SmallBtn label={str.lan.slot.remove} onPress={() => host.remove(index)} a11y={str.lan.slot.removeA11y(slot.name)} />
@@ -407,6 +410,7 @@ function JoinScreen({ onBack, onJoin, getIp, error }: { onBack: () => void; onJo
   if (scan)
     return (
       <View style={s.screen}>
+        <Page />
         <Header title={str.lan.join.scanTitle} onBack={() => setScan(false)} />
         {perm?.granted ? (
           <CameraView
@@ -423,13 +427,14 @@ function JoinScreen({ onBack, onJoin, getIp, error }: { onBack: () => void; onJo
         ) : (
           <View style={s.content}>
             <Text style={s.note}>{str.lan.join.cameraNote}</Text>
-            <Button3D label={str.lan.join.allowCamera} tone="dark" height={48} onPress={() => void requestPerm()} />
+            <Button3D label={str.lan.join.allowCamera} tone="plain" height={48} onPress={() => void requestPerm()} />
           </View>
         )}
       </View>
     );
   return (
     <View style={s.screen}>
+      <Page />
       <Header title={str.lan.join.title} onBack={onBack} />
       <ScrollView contentContainerStyle={s.content}>
         <Label>{str.lan.join.found}</Label>
@@ -466,7 +471,7 @@ function JoinScreen({ onBack, onJoin, getIp, error }: { onBack: () => void; onJo
         {bad && <Text style={s.error}>{str.lan.errors.badCode}</Text>}
         {error && <Text style={s.error}>{error}</Text>}
         <Button3D label={str.lan.join.join} big disabled={code.replace(/\s/g, "").length < 4} onPress={() => void byCode()} style={{ marginTop: 10 }} />
-        <Button3D label={str.lan.join.scan} tone="dark" height={48} onPress={() => setScan(true)} style={{ marginTop: 10 }} />
+        <Button3D label={str.lan.join.scan} tone="plain" height={48} onPress={() => setScan(true)} style={{ marginTop: 10 }} />
       </ScrollView>
     </View>
   );
@@ -492,6 +497,7 @@ function GuestFlow({ guest, kv, banter, onLeave }: { guest: LanGuest; kv: KV; ba
   if (view.phase === "closed") line = view.closed === "removed" ? g.removed : g.hostLeft;
   return (
     <View style={s.screen}>
+      <Page />
       <Header title={title} onBack={onLeave} />
       <ScrollView contentContainerStyle={s.content}>
         <Text style={s.big} accessibilityLiveRegion="polite">
@@ -598,24 +604,24 @@ function LanTable({
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: P.bg },
   content: { paddingHorizontal: 16, paddingBottom: 24, gap: 6 },
-  input: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: P.line, backgroundColor: P.surface2, color: P.text, paddingHorizontal: 14, fontSize: 16 },
+  input: { minHeight: 48, borderRadius: 9, borderWidth: 2, borderColor: P.ink, backgroundColor: P.surface2, color: P.text, paddingHorizontal: 14, fontSize: 16 },
   codeInput: { fontFamily: DISPLAY, fontSize: 22, letterSpacing: 4, textAlign: "center" },
   note: { color: P.muted, fontSize: 13, lineHeight: 19, marginTop: 10 },
   error: { color: P.danger, fontSize: 13, marginTop: 8 },
   big: { color: P.text, fontFamily: DISPLAY, fontSize: 20, marginVertical: 14 },
-  small: { color: P.muted, fontSize: 12 },
-  codeCard: { alignItems: "center", gap: 6, backgroundColor: P.surface, borderColor: P.line, borderWidth: 1, borderRadius: 18, padding: 16 },
-  code: { color: P.accent, fontFamily: DISPLAY, fontSize: 40, letterSpacing: 6 },
-  panel: { backgroundColor: P.surface, borderColor: P.line, borderWidth: 1, borderRadius: 18, paddingHorizontal: 12 },
+  small: { color: P.muted, fontSize: 13 },
+  codeCard: { alignItems: "center", gap: 6, backgroundColor: P.surface, borderColor: P.ink, borderWidth: 2, borderRadius: 9, padding: 16 },
+  code: { color: P.pen, fontFamily: DISPLAY, fontSize: 40, letterSpacing: 6 },
+  panel: { backgroundColor: P.surface, borderColor: P.ink, borderWidth: 2, borderRadius: 9, paddingHorizontal: 12 },
   found: { paddingVertical: 12, marginBottom: 8, minHeight: 56, justifyContent: "center" },
   slot: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, borderBottomWidth: 1, borderBottomColor: P.line },
-  slotName: { flex: 1, color: P.text, fontSize: 14.5, fontWeight: "700" },
-  emptySeat: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderStyle: "dashed", borderColor: P.line },
-  smallBtn: { minHeight: 44, minWidth: 44, paddingHorizontal: 10, borderRadius: 12, backgroundColor: P.surface2, borderWidth: 1, borderColor: P.line, alignItems: "center", justifyContent: "center" },
-  smallBtnText: { color: P.text, fontSize: 13, fontWeight: "700" },
-  footer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 18, borderTopWidth: 1, borderTopColor: P.surface2 },
-  banner: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(15,23,32,0.9)", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 },
-  bannerText: { flex: 1, color: P.text, fontSize: 12.5, fontWeight: "600" },
+  slotName: { flex: 1, color: P.text, fontFamily: DISPLAY, fontSize: 17 },
+  emptySeat: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderStyle: "dashed", borderColor: P.muted },
+  smallBtn: { minHeight: 44, minWidth: 44, paddingHorizontal: 10, borderRadius: 9, backgroundColor: P.surface2, borderWidth: 2, borderColor: P.ink, alignItems: "center", justifyContent: "center" },
+  smallBtnText: { color: P.text, fontFamily: DISPLAY, fontSize: 15 },
+  footer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 18, borderTopWidth: 1, borderTopColor: P.line },
+  banner: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: P.bg, borderWidth: 2, borderColor: P.ink, paddingHorizontal: 12, paddingVertical: 6 },
+  bannerText: { flex: 1, color: P.text, fontSize: 13, fontWeight: "600" },
   reactions: { paddingVertical: 10, gap: 6, borderBottomWidth: 1, borderBottomColor: P.line },
   reactionRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
 });

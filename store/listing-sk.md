@@ -59,7 +59,7 @@ Hodnosti od Deviatky až po Dve esá, odznaky, štatistiky.
 
 OCZKO PRO
 Tréner a analýza bez limitu, stoly pre 7–8 osôb, 50 partií v histórii,
-export, rozšírené štatistiky, karty, súkna a rubové strany.
+export, rozšírené štatistiky, karty, obrusy a rubové strany.
 Celá hra je zadarmo — Pro nemení nič na tom, ako sa hrá.
 
 ## Kategória a vekové hodnotenie

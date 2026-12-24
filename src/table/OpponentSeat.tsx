@@ -1,5 +1,6 @@
-// A rival at the table: portrait (in the seat's colour, with the score),
-// name, the cards (backs, or faces once shown), status, bank / dealer marks.
+// A rival at the table: the head against the wall (`SeatHead`) and, on the
+// cloth in front of it, the cards (backs, or faces once shown), the name, the
+// score in pen strokes and the status (`SeatFront`).
 import { useEffect, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 
@@ -9,9 +10,10 @@ import { pl, type Strings } from "../i18n/pl";
 import { CARD_DIM, CardBack, CardFace } from "../ui/cards";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
-import { Portrait } from "../ui/Portrait";
 import type { Face } from "../ui/people";
-import { cardMargin, type SeatSize } from "./layout";
+import { Portrait } from "../ui/Portrait";
+import { Tally } from "../ui/Tally";
+import { cardMargin, type SeatPlace } from "./layout";
 import { statusLabel } from "./texts";
 
 /** A card that flips into view (scaleX 0 → 1) when it appears. */
@@ -63,7 +65,7 @@ export function ScorePop({ value, children, reduceMotion }: { value: number; chi
 }
 
 const ps = StyleSheet.create({
-  plus: { position: "absolute", top: -6, left: -4, right: -4, textAlign: "center", color: P.accent, fontFamily: DISPLAY, fontSize: 16 },
+  plus: { position: "absolute", top: -8, left: -10, right: -10, textAlign: "center", color: P.accent, fontFamily: DISPLAY, fontSize: 18 },
 });
 
 export function seatA11y(seat: SeatInfo, s: Strings = pl): string {
@@ -79,130 +81,114 @@ export function seatA11y(seat: SeatInfo, s: Strings = pl): string {
   return parts.join(", ");
 }
 
-export function OpponentSeat({
-  seat,
-  size,
-  head,
-  width,
-  face,
-  reduceMotion,
-}: {
-  seat: SeatInfo;
-  size: SeatSize;
-  /** The head's size, px. */
-  head: number;
-  /** px */
-  width: number;
-  face?: Face;
-  reduceMotion: boolean;
-}) {
+export function SeatHead({ seat, place, face, hidden }: { seat: SeatInfo; place: SeatPlace; face: Face; hidden?: boolean }) {
   const str = useStrings();
-  const status = statusLabel(seat, str);
-  const shown = seat.hand;
-  const faceMargin = cardMargin(shown?.length ?? 0, CARD_DIM.sm.w, width, 12);
-  const backMargin = cardMargin(seat.cards, CARD_DIM.xs.w, width, 13);
   return (
-    <View style={[s.seat, { width }, size === "sm" && s.seatSm]} accessible accessibilityLabel={seatA11y(seat, str)}>
-      <View>
-        <Portrait name={seat.name} persona={seat.persona} size={head} color={seat.color} face={face} live />
-        <View style={[s.score, { borderColor: seat.color }]}>
-          <ScorePop value={seat.score} reduceMotion={reduceMotion}>
-            <Text style={s.scoreText} maxFontSizeMultiplier={1.2}>{seat.score}</Text>
-          </ScorePop>
-        </View>
-        {seat.isBank && (
-          <View style={s.bank}>
-            <Text style={s.bankText} maxFontSizeMultiplier={1.2}>{str.table.seat.bankMark}</Text>
-          </View>
-        )}
-      </View>
-      <View style={s.nameRow}>
-        {seat.isDealer && !seat.isBank && (
-          <View style={s.dealer}>
-            <Text style={s.dealerText} allowFontScaling={false}>{str.table.seat.dealerMark}</Text>
-          </View>
-        )}
-        <Text style={[s.name, size === "sm" && s.nameSm]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-          {seat.name}
-        </Text>
-      </View>
-      <View style={[s.cards, seat.status === "bust" && s.dim]}>
-        {shown
-          ? shown.map((c, i) => (
-              <View key={c} style={{ marginLeft: i ? faceMargin : 0 }}>
-                <FlipIn delay={i * 60} reduceMotion={reduceMotion}>
-                  <CardFace card={c} size="sm" strip={shown.length > 1 ? CARD_DIM.sm.w + faceMargin : undefined} />
-                </FlipIn>
-              </View>
-            ))
-          : Array.from({ length: seat.cards }, (_, i) => (
-              <View key={i} style={{ marginLeft: i ? backMargin : 0 }}>
-                <FlipIn reduceMotion={reduceMotion}>
-                  <CardBack size="xs" />
-                </FlipIn>
-              </View>
-            ))}
-      </View>
-      {seat.value && !seat.value.bust && !seat.value.persian && (
-        <Text style={[s.total, seat.value.special && s.totalSpecial]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-          {seat.value.special ? `${seat.value.total} · ${str.table.specials[seat.value.special]}` : seat.value.total}
-        </Text>
-      )}
-      {status && (
-        <View style={[s.pill, pillStyle(seat)]}>
-          <Text style={[s.pillText, pillText(seat)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3}>{status}</Text>
+    <View style={[s.head, { left: place.x - place.head / 2, top: place.top, zIndex: place.raised ? 1 : 2 }, hidden && s.hidden]} pointerEvents="none">
+      <Portrait name={seat.name} persona={seat.persona} size={place.head} color={seat.color} face={face} live />
+      {seat.isBank && (
+        // A place card on the table's edge.
+        <View style={s.bank}>
+          <Text style={s.bankText} allowFontScaling={false}>
+            {str.table.seat.bankMark}
+          </Text>
         </View>
       )}
     </View>
   );
 }
 
-function pillStyle(seat: SeatInfo) {
-  if (seat.thinking) return s.pillThink;
-  if (seat.persian) return s.pillAccent;
-  if (seat.status === "bust") return s.pillBust;
-  if (seat.status === "stood" || seat.status === "maxed") return s.pillOk;
-  return s.pillThink;
-}
-function pillText(seat: SeatInfo) {
-  if (seat.persian) return { color: P.onAccent };
-  if (seat.status === "bust" && !seat.thinking) return { color: P.danger, fontFamily: DISPLAY, fontWeight: "normal" as const };
-  if ((seat.status === "stood" || seat.status === "maxed") && !seat.thinking) return { color: P.ok };
-  return { color: P.feltText };
+export function SeatFront({ seat, place, compact, reduceMotion, hidden }: { seat: SeatInfo; place: SeatPlace; compact: boolean; reduceMotion: boolean; hidden?: boolean }) {
+  const str = useStrings();
+  const { left, width, top } = place.front;
+  const shown = seat.hand;
+  const bust = seat.status === "bust" && !seat.thinking;
+  const count = shown?.length ?? seat.cards;
+  const margin = cardMargin(count, CARD_DIM.sm.w, width, shown ? 6 : 14);
+  const strip = shown && shown.length > 1 ? CARD_DIM.sm.w + margin : undefined;
+  // The total once the cards are shown; until then what the rival says.
+  const v = seat.value;
+  const status = bust || seat.persian || !v ? statusLabel(seat, str) : v.special ? `${v.total} · ${str.table.specials[v.special]}` : String(v.total);
+  const gold = seat.persian || seat.status === "stood" || seat.status === "maxed";
+  const dealer = seat.isDealer && !seat.isBank && (
+    <View style={s.dealer}>
+      <Text style={s.dealerText} allowFontScaling={false}>
+        {str.table.seat.dealerMark}
+      </Text>
+    </View>
+  );
+  return (
+    <View style={[s.front, { left, width, top }, hidden && s.hidden]} accessible accessibilityLabel={seatA11y(seat, str)}>
+      <View style={s.cards}>
+        {shown
+          ? shown.map((c, i) => (
+              <View key={c} style={{ marginLeft: i ? margin : 0 }}>
+                <FlipIn delay={i * 60} reduceMotion={reduceMotion}>
+                  <CardFace card={c} size="sm" strip={strip} />
+                </FlipIn>
+              </View>
+            ))
+          : Array.from({ length: seat.cards }, (_, i) => (
+              <View key={i} style={{ marginLeft: i ? margin : 0 }}>
+                <FlipIn reduceMotion={reduceMotion}>
+                  <CardBack size="sm" />
+                </FlipIn>
+              </View>
+            ))}
+        {/* Little room for the name: the mark lies by the cards. */}
+        {compact && dealer && <View style={[s.dealerAside, { left: (width - CARD_DIM.sm.w - Math.max(0, count - 1) * (CARD_DIM.sm.w + margin)) / 2 - 11 }]}>{dealer}</View>}
+        {bust ? (
+          <View style={s.stamp}>
+            <Text style={s.stampText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2}>
+              {status}
+            </Text>
+          </View>
+        ) : compact && status ? (
+          <View style={s.chip}>
+            <Text style={[s.chipText, gold && { color: P.clothGold }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2}>
+              {status}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      <View style={compact ? s.nameLine : s.nameLines}>
+        <View style={s.nameRow}>
+          {!compact && dealer}
+          <Text style={[s.name, compact && s.nameSm]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2}>
+            {seat.name}
+          </Text>
+        </View>
+        <ScorePop value={seat.score} reduceMotion={reduceMotion}>
+          <Tally n={seat.score} height={compact ? 13 : 16} maxWidth={compact ? width * 0.42 : width} color={P.clothText} />
+        </ScorePop>
+      </View>
+      {!compact && !bust && status ? (
+        <Text style={[s.status, gold && { color: P.clothGold }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
+          {status}
+        </Text>
+      ) : null}
+    </View>
+  );
 }
 
 const s = StyleSheet.create({
-  seat: { alignItems: "center", gap: 3 },
-  seatSm: { gap: 2 },
-  dim: { opacity: 0.75 },
-  score: {
-    position: "absolute",
-    right: -3,
-    bottom: -3,
-    minWidth: 22,
-    height: 22,
-    borderRadius: 11,
-    paddingHorizontal: 4,
-    backgroundColor: P.bg,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  scoreText: { color: P.text, fontFamily: DISPLAY, fontSize: 12 },
-  bank: { position: "absolute", top: -10, alignSelf: "center", backgroundColor: P.accent, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, elevation: 3 },
-  bankText: { color: P.onAccent, fontSize: 9, fontWeight: "800", letterSpacing: 0.4 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 4, maxWidth: "100%" },
-  dealer: { width: 16, height: 16, borderRadius: 8, backgroundColor: "#F3EEE2", alignItems: "center", justifyContent: "center" },
-  dealerText: { color: P.black, fontFamily: DISPLAY, fontSize: 10, lineHeight: 13, includeFontPadding: false },
-  name: { color: P.feltText, fontSize: 12, fontWeight: "700", flexShrink: 1 },
-  nameSm: { fontSize: 10.5 },
-  cards: { flexDirection: "row", minHeight: 32, alignItems: "center" },
-  total: { color: P.text, fontFamily: DISPLAY, fontSize: 13, maxWidth: 100 },
-  totalSpecial: { color: P.accent },
-  pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  pillText: { fontSize: 11, fontWeight: "700" },
-  pillThink: { backgroundColor: "rgba(255,255,255,0.12)" },
-  pillOk: { backgroundColor: "rgba(111,207,151,0.16)" },
-  pillBust: { backgroundColor: P.dangerBg, borderWidth: 1.5, borderColor: P.danger, transform: [{ rotate: "-6deg" }] },
-  pillAccent: { backgroundColor: P.accent },
+  hidden: { opacity: 0 },
+  head: { position: "absolute", alignItems: "center" },
+  bank: { position: "absolute", bottom: 5, backgroundColor: P.ochre, borderColor: P.ink, borderWidth: 2, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 1, transform: [{ rotate: "-3deg" }] },
+  bankText: { color: P.ink, fontFamily: DISPLAY, fontSize: 12, lineHeight: 15, includeFontPadding: false },
+  front: { position: "absolute", alignItems: "center", zIndex: 4 },
+  cards: { flexDirection: "row", height: CARD_DIM.sm.h, alignItems: "center", justifyContent: "center", alignSelf: "stretch" },
+  stamp: { position: "absolute", top: 18, maxWidth: "104%", backgroundColor: P.accent, borderColor: P.ink, borderWidth: 2, paddingHorizontal: 7, paddingVertical: 1, transform: [{ rotate: "-9deg" }], elevation: 6, zIndex: 6 },
+  stampText: { color: P.paper, fontFamily: DISPLAY, fontSize: 15, lineHeight: 19 },
+  chip: { position: "absolute", bottom: -4, maxWidth: "100%", backgroundColor: "rgba(20,14,12,0.86)", borderRadius: 4, paddingHorizontal: 6, paddingVertical: 1, elevation: 6, zIndex: 6 },
+  chipText: { color: P.clothText, fontSize: 12, fontWeight: "600" },
+  nameLines: { alignItems: "center", marginTop: 3, maxWidth: "100%" },
+  nameLine: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4, maxWidth: "100%" },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
+  dealer: { width: 17, height: 17, borderRadius: 9, backgroundColor: P.paper, alignItems: "center", justifyContent: "center" },
+  dealerAside: { position: "absolute", bottom: -3, elevation: 7, zIndex: 7 },
+  dealerText: { color: P.ink, fontFamily: DISPLAY, fontSize: 11, lineHeight: 14, includeFontPadding: false },
+  name: { color: P.clothText, fontFamily: DISPLAY, fontSize: 16, lineHeight: 19, flexShrink: 1 },
+  nameSm: { fontSize: 13.5, lineHeight: 17 },
+  status: { color: P.clothSoft, fontSize: 12.5, lineHeight: 15, fontWeight: "600" },
 });

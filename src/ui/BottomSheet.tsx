@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useStrings } from "../i18n";
 import { P } from "./palette";
+import { Squares } from "./Paper";
 
 export interface BottomSheetProps {
   /** Sheet heights in px (without the bottom safe area), lowest first. */
@@ -183,6 +184,7 @@ export function BottomSheet({
         accessibilityViewIsModal={blocking}
         accessibilityLabel={accessibilityLabel}
       >
+        <Squares />
         <View {...pan.panHandlers}>
           <Pressable
             onPress={cycle}
@@ -213,7 +215,7 @@ export function BottomSheet({
 }
 
 const s = StyleSheet.create({
-  backdrop: { backgroundColor: "#050A10", zIndex: 40, elevation: 40 },
+  backdrop: { backgroundColor: "#1B0F0D", zIndex: 40, elevation: 40 },
   sheet: {
     position: "absolute",
     left: 0,
@@ -221,9 +223,9 @@ const s = StyleSheet.create({
     bottom: 0,
     zIndex: 50,
     elevation: 50,
-    backgroundColor: P.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    backgroundColor: P.bg,
+    borderTopWidth: 4,
+    borderTopColor: P.ink,
     shadowColor: "#000",
     shadowOpacity: 0.5,
     shadowRadius: 20,
@@ -231,8 +233,8 @@ const s = StyleSheet.create({
     overflow: "hidden",
   },
   handleArea: { alignItems: "center", paddingTop: 10, paddingBottom: 6, gap: 4, minHeight: 32 },
-  grabber: { width: 44, height: 5, borderRadius: 3, backgroundColor: "#3A4B5D" },
-  hint: { color: P.muted, fontSize: 11, fontWeight: "600" },
+  grabber: { width: 44, height: 5, borderRadius: 3, backgroundColor: P.muted },
+  hint: { color: P.muted, fontSize: 12.5, fontWeight: "600" },
   body: { flex: 1 },
   bodyContent: { paddingHorizontal: 18, paddingBottom: 12, gap: 10 },
   footer: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12 },

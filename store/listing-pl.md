@@ -58,7 +58,7 @@ Rangi od Dziewiątki do Perskiego oczka, odznaki, statystyki.
 
 OCZKO PRO
 Trener i analiza bez limitu, stoły dla 7–8 osób, 50 partii w historii,
-eksport, rozszerzone statystyki, talie, sukna i rewersy. Pełna gra jest
+eksport, rozszerzone statystyki, talie, obrusy i rewersy. Pełna gra jest
 darmowa — Pro niczego nie zmienia w samej rozgrywce.
 
 ## Kategoria i ocena wiekowa

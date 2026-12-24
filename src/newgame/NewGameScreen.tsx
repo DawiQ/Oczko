@@ -16,6 +16,7 @@ import { Counter, Label, Segmented } from "../ui/controls";
 import { DISPLAY } from "../ui/fonts";
 import { Header } from "../ui/Header";
 import { P } from "../ui/palette";
+import { Page } from "../ui/Paper";
 import { Portrait } from "../ui/Portrait";
 import { RulesEditor } from "./RulesEditor";
 import { summaryLine } from "./rulesText";
@@ -76,6 +77,7 @@ export function NewGameScreen({
   const summary = summaryLine(rules, str);
   return (
     <View style={s.screen}>
+      <Page />
       <View style={{ flex: 1 }} {...covered(sheet)}>
         <Header title={training ? t.training : t.title} subtitle={training ? t.trainingSub : undefined} onBack={onBack} />
         <ScrollView contentContainerStyle={[s.content, { paddingBottom: 24 }]}>
@@ -163,16 +165,16 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: P.bg },
   content: { paddingHorizontal: 16 },
   rivalsHead: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
-  count: { color: P.muted, fontSize: 12, marginBottom: 7 },
-  panel: { backgroundColor: P.surface, borderColor: P.line, borderWidth: 1, borderRadius: 18, paddingHorizontal: 12 },
+  count: { color: P.muted, fontSize: 13, marginBottom: 7 },
+  panel: { backgroundColor: P.surface, borderColor: P.ink, borderWidth: 2, borderRadius: 9, paddingHorizontal: 12 },
   persona: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: P.line },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   name: { color: P.text, fontSize: 14, fontWeight: "700" },
-  badge: { fontSize: 10, fontWeight: "700", borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1, overflow: "hidden" },
-  blurb: { color: P.muted, fontSize: 11.5, marginTop: 1 },
-  warn: { color: P.danger, fontSize: 12, marginTop: 6 },
+  badge: { fontSize: 12.5, fontWeight: "700", borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1, overflow: "hidden" },
+  blurb: { color: P.muted, fontSize: 12.5, marginTop: 1 },
+  warn: { color: P.danger, fontSize: 13, marginTop: 6 },
   rules: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, marginTop: 14 },
   change: { color: P.accent, fontWeight: "700", fontSize: 13 },
-  footer: { paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: P.surface2 },
+  footer: { paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: P.line },
   sheetTitle: { color: P.text, fontFamily: DISPLAY, fontSize: 20, paddingHorizontal: 18, paddingBottom: 6 },
 });

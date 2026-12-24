@@ -97,8 +97,8 @@ function Row({ label, sub, onPress }: { label: string; sub: string; onPress: () 
 const s = StyleSheet.create({
   choice: { minHeight: 44, justifyContent: "center", paddingLeft: 14, borderBottomWidth: 1, borderBottomColor: P.line },
   choiceText: { color: P.text, fontSize: 15 },
-  title: { color: P.text, fontFamily: DISPLAY, fontSize: 22, paddingHorizontal: 18, paddingBottom: 4 },
+  title: { color: P.text, fontFamily: DISPLAY, fontSize: 27, paddingHorizontal: 18, paddingBottom: 4 },
   row: { minHeight: 56, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: P.line, paddingVertical: 8 },
-  rowText: { color: P.text, fontSize: 15, fontWeight: "600" },
-  rowSub: { color: P.muted, fontSize: 12, marginTop: 2 },
+  rowText: { color: P.text, fontFamily: DISPLAY, fontSize: 17 },
+  rowSub: { color: P.muted, fontSize: 13, marginTop: 2 },
 });

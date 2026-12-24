@@ -1,26 +1,38 @@
-// Colours of the app (from the accepted mockups, docs/mockups). The table is
-// always dark — a card table, not a document — independent of the system theme.
+// Colours of the app (docs/mockups/oczko-stol.html): ink and pens on squared
+// paper, a tablecloth, wood and an old wallpaper. Independent of the system's
+// light or dark theme.
 export const P = {
-  bg: "#0F1720",
-  surface: "#17222E",
-  surface2: "#1F2C3A",
-  line: "#2A3A4B",
-  text: "#EEF2F6",
-  textSoft: "#C9D3DD",
-  muted: "#9AA8B7",
-  felt: "#123D30",
-  feltLine: "#1C5443",
-  feltDark: "#0C2C22",
-  feltText: "#CFE6DC",
-  feltMuted: "#9FD8C0",
-  /** Copper: Oczko's accent. */
-  accent: "#E8925A",
-  /** The darker base under accent buttons. */
-  accentDark: "#A85E2E",
-  onAccent: "#1E0F06",
-  black: "#1B232C",
-  ok: "#6FCF97",
-  danger: "#FF8A80",
-  dangerBg: "#3A1D22",
-  tabBar: "#111A24",
+  // Paper: screens, sheets, notes.
+  bg: "#FBFAF2",
+  surface: "#FFFDF6",
+  surface2: "#F3E9D5",
+  line: "#D9CBB0",
+  text: "#1E1A18",
+  textSoft: "#463D36",
+  muted: "#6B5F55",
+  // Pens.
+  /** The red pen: what is chosen, links. */
+  accent: "#BC3326",
+  onAccent: "#FCF6E9",
+  /** Behind a chosen or a highlighted thing. */
+  accentBg: "#F8E4DC",
+  /** The blue pen: numbers, scores. */
+  pen: "#2B4C9B",
+  ok: "#2F6B4C",
+  danger: "#BC3326",
+  dangerBg: "#F8E4DC",
+  // Drawings.
+  ink: "#1E1A18",
+  paper: "#FCF6E9",
+  cream: "#F7EEDC",
+  ochre: "#E0A136",
+  // The room and the table: always light text.
+  wall: "#6E2F2A",
+  wood: "#8C5A34",
+  cloth: "#24503F",
+  clothText: "#FCF6E9",
+  clothSoft: "#E9DFCB",
+  clothGold: "#F6CF82",
+  /** A dark veil over the table. */
+  veil: "rgba(27,15,13,0.6)",
 } as const;

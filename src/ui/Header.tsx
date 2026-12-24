@@ -1,9 +1,10 @@
 // Screen header: back button + serif title (+ optional right-side element).
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useStrings } from "../i18n";
+import { ART } from "./art";
 import { DISPLAY } from "./fonts";
 import { P } from "./palette";
 
@@ -25,7 +26,7 @@ export function Header({
     <View style={[s.header, { paddingTop: insets.top + 8 }]}>
       {onBack ? (
         <Pressable onPress={onBack} style={s.back} accessibilityRole="button" accessibilityLabel={str.common.back} hitSlop={6}>
-          <Text style={s.backText}>‹</Text>
+          <Image source={ART.iconBack} style={s.backIcon} tintColor={P.text} />
         </Pressable>
       ) : (
         <View style={{ width: 4 }} />
@@ -44,7 +45,7 @@ export function Header({
 const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, paddingBottom: 8 },
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  backText: { color: P.textSoft, fontSize: 34, lineHeight: 36 },
-  title: { color: P.text, fontSize: 26, fontFamily: DISPLAY },
-  subtitle: { color: P.muted, fontSize: 12 },
+  backIcon: { width: 26, height: 26 },
+  title: { color: P.text, fontSize: 28, lineHeight: 33, fontFamily: DISPLAY },
+  subtitle: { color: P.muted, fontSize: 13.5 },
 });

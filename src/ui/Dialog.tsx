@@ -1,5 +1,5 @@
 // In-app confirmation dialogs in the app's own look (the system Alert is a
-// white Android/iOS box that clashes with the dark design).
+// box that clashes with it).
 //
 //   const confirm = useConfirm();
 //   if (await confirm({ title, message, confirmText, destructive: true })) ...
@@ -7,8 +7,10 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 
 import { useStrings } from "../i18n";
+import { Button3D } from "./Button3D";
 import { DISPLAY } from "./fonts";
 import { P } from "./palette";
+import { Squares } from "./Paper";
 
 export interface ConfirmOptions {
   title: string;
@@ -71,19 +73,12 @@ export function DialogProvider({ children }: { children: ReactNode }) {
               accessibilityViewIsModal
               accessibilityRole="alert"
             >
+              <Squares />
               <Text style={s.title}>{open.title}</Text>
               {open.message ? <Text style={s.message}>{open.message}</Text> : null}
               <View style={s.actions}>
-                <Pressable style={[s.btn, s.cancel]} onPress={() => close(false)} accessibilityRole="button">
-                  <Text style={s.cancelText}>{open.cancelText ?? str.common.cancel}</Text>
-                </Pressable>
-                <Pressable
-                  style={[s.btn, open.destructive ? s.danger : s.primary]}
-                  onPress={() => close(true)}
-                  accessibilityRole="button"
-                >
-                  <Text style={open.destructive ? s.dangerText : s.primaryText}>{open.confirmText}</Text>
-                </Pressable>
+                <Button3D label={open.cancelText ?? str.common.cancel} tone="plain" height={48} onPress={() => close(false)} style={s.btn} />
+                <Button3D label={open.confirmText} tone={open.destructive ? "danger" : "accent"} height={48} onPress={() => close(true)} style={s.btn} />
               </View>
             </View>
           </View>
@@ -97,16 +92,10 @@ export function DialogProvider({ children }: { children: ReactNode }) {
 const PADDING = 24;
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(5,10,16,0.72)", alignItems: "center", justifyContent: "center", padding: PADDING },
-  panel: { backgroundColor: P.surface, borderColor: P.line, borderWidth: 1, borderRadius: 22, padding: 20, gap: 10 },
-  title: { color: P.text, fontSize: 22, fontFamily: DISPLAY },
-  message: { color: P.textSoft, fontSize: 15, lineHeight: 21 },
-  actions: { flexDirection: "row", gap: 10, marginTop: 10 },
-  btn: { flex: 1, minHeight: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
-  cancel: { borderWidth: 1, borderColor: P.line },
-  cancelText: { color: P.text, fontSize: 15, fontWeight: "600" },
-  primary: { backgroundColor: P.accent },
-  primaryText: { color: P.onAccent, fontSize: 15, fontWeight: "700" },
-  danger: { backgroundColor: P.dangerBg, borderWidth: 1, borderColor: P.danger },
-  dangerText: { color: P.danger, fontSize: 15, fontWeight: "700" },
+  backdrop: { flex: 1, backgroundColor: P.veil, alignItems: "center", justifyContent: "center", padding: PADDING },
+  panel: { backgroundColor: P.bg, borderColor: P.ink, borderWidth: 3, padding: 18, gap: 8, overflow: "hidden" },
+  title: { color: P.text, fontSize: 24, lineHeight: 28, fontFamily: DISPLAY },
+  message: { color: P.textSoft, fontSize: 16, lineHeight: 22 },
+  actions: { flexDirection: "row", gap: 10, marginTop: 12 },
+  btn: { flex: 1 },
 });
