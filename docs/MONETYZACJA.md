@@ -5,9 +5,8 @@ Zakres: sposób zarabiania (ceny, zawartość Pro, limity, reklamy) i kod
 `src/lan/`). Wersja aplikacji 1.0.5. Zakupów i reklam nie sprawdzono na
 telefonie ani w prawdziwym sklepie.
 
-**Stan napraw (24.12.2026):** punkty 1–4, 6, 7, 9, 10 i 12–16 naprawione,
+**Stan napraw (24.12.2026):** punkty 1–7, 9, 10 i 12–16 naprawione,
 z testami. Miejsca w kodzie dotyczą wersji sprzed napraw. Otwarte:
-- 5 — ocena treści reklam (MA → PG): decyzja właściciela;
 - 8 i 11 — razem z nowym ekranem zakupu, po makiecie;
 - 17 — adres kontaktowy wpisuje właściciel;
 - propozycje A–G — do decyzji.
@@ -62,7 +61,7 @@ straciłaby główną zaletę wobec konkurencji.
 | 2 | Reklama pojawia się po zamknięciu okna. „Obejrzyj reklamę” → „Może później” → reklama się wczytuje (do 15 s) i wyskakuje, także w trakcie rundy. | `src/premium/ads.ts` (`LOADED` → `show`), `LimitSheet.tsx`, `LooksScreen.tsx` | U: pokazana po zamknięciu | Anulowanie wczytywania (sygnał z ekranu); po anulowaniu nie wywoływać `show()` |
 | 3 | Płatność oczekująca (np. gotówką) kończy się tekstem „Zakup się nie udał”. RevenueCat zgłasza ją jako błąd `20`, a kod czeka na nią w odpowiedzi poprawnej. Gracz może zapłacić drugi raz. | `src/premium/store.ts` (`purchase`) | U: `20` → `error`; Z | Kod `20` → `pending` |
 | 4 | Brak zgody jest pamiętany do restartu. Po udzieleniu jej w „Prywatności reklam” reklamy nadal nie działają; po wycofaniu zostaje stary znacznik personalizacji. | `src/premium/ads.ts` (`ready ??=`) | U: zgoda dana, reklama odrzucona | Czyścić `ready` po formularzu i gdy `allowed` jest `false` |
-| 5 | Reklamy z oceną do **MA** (dla dorosłych) w grze rodzinnej z dziećmi i babcią. Google Play wymaga reklam odpowiednich do oceny wiekowej aplikacji. To Twoja wcześniejsza decyzja — proponuję ją zmienić. | AdMob (`store/RELEASE.md` §8), brak `setRequestConfiguration` w `ads.ts` | K, Z | W AdMob i w kodzie najwyżej PG |
+| 5 | Reklamy z oceną do **MA** (dla dorosłych) w grze rodzinnej z dziećmi i babcią. Google Play wymaga reklam odpowiednich do oceny wiekowej aplikacji. To Twoja wcześniejsza decyzja — proponuję ją zmienić. | AdMob (`store/RELEASE.md` §8), brak `setRequestConfiguration` w `ads.ts` | K, Z | Najwyżej PG w kodzie — [ma pierwszeństwo przed panelem AdMob](https://support.google.com/admob/answer/10477886) |
 
 ### Średnie
 
@@ -101,9 +100,9 @@ jeszcze nieskonfigurowany).
 ## Proponowana kolejność
 
 1. ~~Błędy 1–4, 6 i 7 razem z testami adapterów (12)~~ — zrobione, razem
-   z 9, 10 i 13–16.
+   z 5, 9, 10 i 13–16.
 2. Paywall: A, D, E oraz 8, 10 i 11 — po akceptacji makiety HTML.
-3. Reklamy: 5, B i C; pomiar paywalla (F).
+3. Reklamy: B i C; pomiar paywalla (F).
 4. Przed App Store: klucz RevenueCat dla iOS.
 
 ## Źródła

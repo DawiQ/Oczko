@@ -9,16 +9,22 @@ jest.mock("../config", () => ({ monetizationConfig: () => ({ revenueCatKey: "", 
 type Status = "NOT_REQUIRED" | "REQUIRED" | "OBTAINED";
 const consent = sdk.AdsConsent as unknown as Record<string, unknown>;
 const ad = sdk.RewardedAd as unknown as Record<string, unknown>;
-const real = { consent: { ...consent }, ad: { ...ad } };
+const mobile = sdk.default() as unknown as Record<string, unknown>;
+const real = { consent: { ...consent }, ad: { ...ad }, mobile: { ...mobile } };
 
 /** One player's consent as Google's form keeps it. */
 let user: { status: Status; can: boolean; personalised: boolean; updates: number; forms: number; changes: number };
+/** What was asked of the SDK itself, in order. */
+let calls: string[];
 /** The ads asked for. */
 let made: { npa: boolean; emit(e: string): void; shown: number; loading: number }[];
 
 beforeEach(() => {
   user = { status: "OBTAINED", can: true, personalised: true, updates: 0, forms: 0, changes: 0 };
   made = [];
+  calls = [];
+  mobile.setRequestConfiguration = async (c: { maxAdContentRating?: string }) => void calls.push(`rating ${c.maxAdContentRating}`);
+  mobile.initialize = async () => void calls.push("initialize");
   const info = () => ({ status: user.status, canRequestAds: user.can, privacyOptionsRequirementStatus: user.status === "NOT_REQUIRED" ? "NOT_REQUIRED" : "REQUIRED" });
   consent.requestInfoUpdate = async () => (user.updates++, info());
   consent.loadAndShowConsentFormIfRequired = async () => (user.forms++, info());
@@ -41,6 +47,7 @@ beforeEach(() => {
 afterEach(() => {
   Object.assign(consent, real.consent);
   Object.assign(ad, real.ad);
+  Object.assign(mobile, real.mobile);
   jest.useRealTimers();
 });
 
@@ -84,6 +91,21 @@ describe("the reward", () => {
     expect(await r).toBe(false);
     made[0].emit("rewarded_loaded");
     expect(made[0].shown).toBe(0);
+  });
+});
+
+describe("a family game", () => {
+  it("limits the ads to PG before the first one", async () => {
+    expect(await watched(adMobAds())).toBe(true);
+    expect(calls).toEqual(["rating PG", "initialize"]);
+  });
+
+  it("shows none when the limit cannot be set", async () => {
+    mobile.setRequestConfiguration = async () => {
+      throw new Error("not set");
+    };
+    expect(await watched(adMobAds())).toBe(false);
+    expect(made).toHaveLength(0);
   });
 });
 

@@ -1,11 +1,13 @@
 // Rewarded ads (AdMob, react-native-google-mobile-ads): only when the player
 // asks for one, never during a round. The EU consent form (Google UMP) comes
 // first; without consent to personalised ads the ads are non-personalised.
+// A family game: no ad rated above PG (this setting wins over AdMob's panel).
 import mobileAds, {
   AdEventType,
   AdsConsent,
   AdsConsentPrivacyOptionsRequirementStatus,
   AdsConsentStatus,
+  MaxAdContentRating,
   RewardedAd,
   RewardedAdEventType,
   TestIds,
@@ -48,6 +50,8 @@ export function adMobAds(): AdsApi {
       if (signal?.aborted) return null;
       const info = await AdsConsent.loadAndShowConsentFormIfRequired();
       if (!info.canRequestAds) return null;
+      // Before anything is requested; when it cannot be set, there are no ads.
+      await mobileAds().setRequestConfiguration({ maxAdContentRating: MaxAdContentRating.PG });
       await mobileAds().initialize();
       // Where no consent is required there are no choices to read either
       // (which is not a refusal).

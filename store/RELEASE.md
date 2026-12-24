@@ -142,7 +142,9 @@
    i **„Social Casino”** dla obu aplikacji. Oczko to gra na punkty, bez pieniędzy
    i nagród — reklamy hazardu nie mogą się w niej pojawiać. Ustawione na całym
    koncie: „Gambling & Betting” (kategoria hazardowa 18+), „Alkohol”, „Społecznościowe gry
-   hazardowe” zablokowane; ocena treści reklam MA (decyzja właściciela).
+   hazardowe” zablokowane.
+   Ocena treści reklam: najwyżej **PG**, ustawiona w kodzie (`src/premium/ads.ts`).
+   Ma pierwszeństwo przed ustawieniem w panelu (tam zostało MA).
 4. [x] **Formularz zgód (UMP)**: AdMob → Privacy & messaging, komunikat GDPR
    dla EOG/UK/CH. Bez zgody reklamy są niespersonalizowane; zmiana zgody
    w Ustawieniach → „Prywatność reklam”. Komunikat „Oczko — zgoda RODO”

@@ -14,7 +14,7 @@ wymienić. Zakupy (Oczko Pro) nie zmieniają przebiegu gry między ludźmi.
 | Interakcja użytkowników | Tylko lokalna sieć Wi‑Fi (bez czatu, bez internetu); wymieniane jest imię i szybkie reakcje z zamkniętej listy |
 | Udostępnianie lokalizacji | Nie |
 | Zakupy cyfrowe | Tak (Oczko Pro) |
-| Reklamy | Tak (z nagrodą, na żądanie; kategorie hazardowe zablokowane w AdMob) |
+| Reklamy | Tak (z nagrodą, na żądanie; kategorie hazardowe zablokowane w AdMob, treść reklam najwyżej PG) |
 
 ## Apple (App Store Connect → Age Rating)
 

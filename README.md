@@ -270,6 +270,7 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
   kupiony → przywrócenie; na iPhonie okres próbny tylko dla uprawnionych.
 - Konfiguracja właściciela: `store/RELEASE.md` (RevenueCat, AdMob,
   **blokada kategorii „Gambling & Betting” i „Social Casino”**, UMP).
+  Treść reklam najwyżej PG (`src/premium/ads.ts`).
   Bez kluczy aplikacja działa: zakupy niedostępne, reklam brak.
 
 ## Języki

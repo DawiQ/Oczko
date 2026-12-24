@@ -76,9 +76,11 @@ jest.mock("react-native-purchases", () => ({
   PURCHASES_ERROR_CODE: { PURCHASE_CANCELLED_ERROR: "1", PRODUCT_ALREADY_PURCHASED_ERROR: "6", PAYMENT_PENDING_ERROR: "20" },
   INTRO_ELIGIBILITY_STATUS: { INTRO_ELIGIBILITY_STATUS_UNKNOWN: 0, INTRO_ELIGIBILITY_STATUS_INELIGIBLE: 1, INTRO_ELIGIBILITY_STATUS_ELIGIBLE: 2 },
 }));
+const mockMobileAds = { initialize: async () => [], setRequestConfiguration: async () => {} };
 jest.mock("react-native-google-mobile-ads", () => ({
   __esModule: true,
-  default: () => ({ initialize: async () => [] }),
+  default: () => mockMobileAds,
+  MaxAdContentRating: { G: "G", PG: "PG", T: "T", MA: "MA" },
   AdsConsent: {
     requestInfoUpdate: async () => ({ status: "NOT_REQUIRED", canRequestAds: false, privacyOptionsRequirementStatus: "NOT_REQUIRED" }),
     loadAndShowConsentFormIfRequired: async () => ({ status: "NOT_REQUIRED", canRequestAds: false }),
