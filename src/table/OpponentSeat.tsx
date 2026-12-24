@@ -104,7 +104,7 @@ export function OpponentSeat({
   return (
     <View style={[s.seat, { width }, size === "sm" && s.seatSm]} accessible accessibilityLabel={seatA11y(seat, str)}>
       <View>
-        <Portrait name={seat.name} persona={seat.persona} size={head} color={seat.color} face={face} />
+        <Portrait name={seat.name} persona={seat.persona} size={head} color={seat.color} face={face} live />
         <View style={[s.score, { borderColor: seat.color }]}>
           <ScorePop value={seat.score} reduceMotion={reduceMotion}>
             <Text style={s.scoreText} maxFontSizeMultiplier={1.2}>{seat.score}</Text>

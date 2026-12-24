@@ -1,6 +1,6 @@
 // The table rendered from snapshots of a mocked game (no engine behind the buttons).
-import { Animated, Image, Text } from "react-native";
-import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
+import { Animated, Image, StyleSheet, Text } from "react-native";
+import { act, create as mount, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 
 import { threshold } from "../../ai/policies";
 import { DEFAULT_RULES, PRESETS, type Rules } from "../../engine/rules";
@@ -13,6 +13,16 @@ import { memoryKV } from "../../storage/kv";
 import { DialogProvider } from "../../ui/Dialog";
 import { PEOPLE } from "../../ui/people";
 import { TableScreen } from "../TableScreen";
+
+// Every screen is taken down after its test: the table has timers (a remark
+// disappears by itself).
+const mounted: ReactTestRenderer[] = [];
+const create = (el: React.ReactElement) => {
+  const r = mount(el);
+  mounted.push(r);
+  return r;
+};
+afterEach(() => act(() => mounted.splice(0).forEach((r) => r.unmount())));
 
 const instant = () =>
   ({ start: (cb?: (r: { finished: boolean }) => void) => cb?.({ finished: true }), stop() {}, reset() {} }) as unknown as Animated.CompositeAnimation;
@@ -134,18 +144,26 @@ describe("TableScreen", () => {
           </DialogProvider>
         );
       });
-      const faces = () => r.root.findAll((n) => (n.type as unknown) === Image).map((n) => n.props.source);
+      const faces = () =>
+        r.root.findAll((n) => (n.type as unknown) === Image && (StyleSheet.flatten(n.props.style) as { opacity?: number } | undefined)?.opacity !== 0).map((n) => n.props.source);
       expect(faces()).not.toContain(PEOPLE.ola.bust);
       await act(async () => {
         now = after;
         tell();
       });
       expect(faces()).toContain(PEOPLE.ola.bust);
+      expect(faces()).not.toContain(PEOPLE.ola.calm);
       expect(textOf(r).includes(text)).toBe(banter);
       if (banter) {
         let n: ReactTestInstance | null = r.root.findAll((x) => (x.type as unknown) === Text && x.props.children === text)[0];
         while (n && n.props.importantForAccessibility !== "no-hide-descendants") n = n.parent;
         expect(n).not.toBeNull();
+        // Over Wi‑Fi: the guest whom this bot stood in for is back in mid-sentence.
+        await act(async () => {
+          now = { ...after, seats: after.seats.map((x) => (x.seat === 1 ? { ...x, persona: null, kind: "remote" } : x)) };
+          tell();
+        });
+        expect(textOf(r)).not.toContain(text);
       }
       await act(async () => r.unmount());
     }

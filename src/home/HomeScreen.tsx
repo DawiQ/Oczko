@@ -76,6 +76,8 @@ function Row({
 
 function ResumeCard({ info, onResume }: { info: ResumeInfo; onResume: () => void }) {
   const str = useStrings();
+  // Beside the heads the scores fit for four; for more they go underneath.
+  const crowded = info.seats.length > 4;
   return (
     <View style={[s.card, { borderColor: P.accentDark }]}>
       <View style={s.resumeHead}>
@@ -85,8 +87,8 @@ function ResumeCard({ info, onResume }: { info: ResumeInfo; onResume: () => void
       <Text style={s.rowSub}>{info.line}</Text>
       <View style={s.resumeSeats} accessible accessibilityLabel={str.home.resume.scores(info.seats)}>
         {info.seats.map((x) => (
-          <View key={x.name} style={s.resumeSeat}>
-            <Portrait name={x.name} persona={x.persona} me={x.me} size={40} color={x.color} />
+          <View key={x.name} style={[s.resumeSeat, crowded && s.resumeSeatTall]}>
+            <Portrait name={x.name} persona={x.persona} me={x.me} size={crowded ? 34 : 40} color={x.color} />
             <Text style={s.resumeScore}>{x.score}</Text>
           </View>
         ))}
@@ -170,6 +172,7 @@ const s = StyleSheet.create({
   resumeBadge: { color: P.muted, fontSize: 11, fontWeight: "700", backgroundColor: "rgba(255,255,255,0.07)", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, overflow: "hidden" },
   resumeSeats: { flexDirection: "row", gap: 6, marginBottom: 4 },
   resumeSeat: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6 },
+  resumeSeatTall: { flexDirection: "column", gap: 2 },
   resumeScore: { color: P.text, fontFamily: DISPLAY, fontSize: 15 },
   panel: {
     flexDirection: "row",

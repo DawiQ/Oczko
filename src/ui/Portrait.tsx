@@ -5,7 +5,7 @@ import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "r
 import { personaById } from "../ai/personas";
 import { DISPLAY } from "./fonts";
 import { P } from "./palette";
-import { PEOPLE, PEOPLE_SMALL, YOU, YOU_SMALL, type Face } from "./people";
+import { FACES, PEOPLE, PEOPLE_SMALL, YOU, YOU_SMALL, type Face } from "./people";
 
 const COPIES = ["II", "III", "IV", "V", "VI", "VII", "VIII"];
 
@@ -26,6 +26,7 @@ export function Portrait({
   size,
   color = P.accent,
   face = "calm",
+  live,
   style,
 }: {
   name: string;
@@ -37,17 +38,23 @@ export function Portrait({
   /** The seat's colour (the copy's number, a person's card). */
   color?: string;
   face?: Face;
+  /** The face changes on the screen: every face is kept ready, so that none
+   *  blinks while it is being decoded. */
+  live?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   // "Hrabia II": Hrabia with a "II" badge (a copy at the table).
   const { base, copy } = splitCopy(name);
   const small = size <= SMALL_UP_TO;
   const known = persona ? personaById(persona) : undefined;
-  const src = me ? (small ? YOU_SMALL : YOU)[face === "bust" ? "shut" : "open"] : known ? (small ? PEOPLE_SMALL : PEOPLE)[known.id][face] : null;
+  const faces = known && !me ? (small ? PEOPLE_SMALL : PEOPLE)[known.id] : null;
+  const src = me ? (small ? YOU_SMALL : YOU)[face === "bust" ? "shut" : "open"] : faces ? faces[face] : null;
   const badge = Math.max(16, Math.round(size * 0.34));
   return (
     <View style={[{ width: size, height: size }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {src !== null ? (
+      {live && faces ? (
+        FACES.map((f) => <Image key={f} source={faces[f]} style={[StyleSheet.absoluteFill, s.fill, f !== face && s.hidden]} resizeMode="contain" fadeDuration={0} />)
+      ) : src !== null ? (
         <Image source={src} style={s.fill} resizeMode="contain" fadeDuration={0} />
       ) : (
         <View style={s.fill}>
@@ -71,6 +78,7 @@ export function Portrait({
 
 const s = StyleSheet.create({
   fill: { width: "100%", height: "100%" },
+  hidden: { opacity: 0 },
   card: { flex: 1, margin: "7%", backgroundColor: "#FCF6E9", borderWidth: 1.5, borderColor: "#1E1A18", alignItems: "center", justifyContent: "center", transform: [{ rotate: "-4deg" }] },
   initial: { color: "#1E1A18", fontFamily: DISPLAY, fontWeight: "normal", includeFontPadding: false, textAlign: "center" },
   copy: { position: "absolute", left: -4, bottom: -2, backgroundColor: P.bg, borderWidth: 2, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },

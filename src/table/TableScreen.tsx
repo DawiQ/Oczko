@@ -209,8 +209,9 @@ export function TableScreen({
   const seatW = seatWidth(opp.length, felt.w);
   const head = headSize(opp.length, felt.h);
   const said = talk.said;
-  const speaker = said ? opp.indexOf(said.seat) : -1;
-  const bubble = speaker >= 0 ? bubbleSpot(speaker, opp.length, felt.w, felt.h) : null;
+  // (A guest back over Wi‑Fi may take the seat over from a bot in mid-sentence.)
+  const speaker = said ? snap.seats[said.seat]?.persona : null;
+  const bubble = said && speaker ? bubbleSpot(opp.indexOf(said.seat), opp.length, felt.w, felt.h) : null;
   const middle = middleOf(opp.length, felt.h);
   const myTurn = snap.phase === "myTurn";
   const canHit = myTurn && snap.view.legal.includes("hit") && (!allowed || allowed.includes("hit"));
@@ -316,14 +317,14 @@ export function TableScreen({
 
         {/* One remark at a time, over the felt and the rail above it. Not read out:
             the caption already tells what happens. */}
-        {said && bubble && (
+        {said && speaker && bubble && (
           <View
             key={said.id}
             style={[s.bubble, { left: bubble.left, width: bubble.width }, bubble.place === "above" ? { top: felt.y + bubble.y - 200, height: 200, justifyContent: "flex-end" } : { top: felt.y + bubble.y }]}
             pointerEvents="none"
           >
             <Bubble
-              text={str.personas[snap.seats[said.seat].persona!].says[said.line]}
+              text={str.personas[speaker].says[said.line]}
               tail={typeof bubble.tail === "number" ? "down" : bubble.tail}
               tailAt={typeof bubble.tail === "number" ? bubble.tail : undefined}
               within={bubble.width}

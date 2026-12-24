@@ -1,7 +1,7 @@
 // Smoke test of the whole app: the lobby with its tabs, a whole match at the
 // table (bots decide at once), back to the lobby, resuming a saved game.
 import { Animated, BackHandler, Text } from "react-native";
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { act, create as mount, type ReactTestRenderer } from "react-test-renderer";
 
 // Animations finish at once (the flow is tested here, not the motion).
 const instant = () =>
@@ -30,6 +30,16 @@ import { memoryKV, type KV } from "../storage/kv";
 import { ONBOARDING_KEY } from "../storage/onboarding";
 import { loadSavedGame } from "../storage/save";
 import { loadStats } from "../storage/stats";
+
+// Every screen is taken down after its test: the table has timers (a remark
+// disappears by itself).
+const mounted: ReactTestRenderer[] = [];
+const create = (el: React.ReactElement) => {
+  const r = mount(el);
+  mounted.push(r);
+  return r;
+};
+afterEach(() => act(() => mounted.splice(0).forEach((r) => r.unmount())));
 /* eslint-enable import/first */
 
 const textOf = (r: ReactTestRenderer) =>

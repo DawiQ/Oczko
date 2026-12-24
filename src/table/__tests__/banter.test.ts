@@ -136,6 +136,16 @@ describe("a hidden fura", () => {
     expect(lines.filter((l) => l === "bust")).toEqual(["bust"]);
   });
 
+  it("shows on a face only together with the cards, also while they are being shown", async () => {
+    const shown = await shownRound(cardOf(10, 3), rules);
+    const during = shown.filter((x) => x.snap.phase === "showdown");
+    expect(during.length).toBeGreaterThan(1);
+    // Rival 1 plays (and shows) first: at first nobody's, then its cards.
+    const furas = shown.map(({ snap }) => faceOf(seenOf(snap).seats[1], QUIET) === "bust");
+    expect(furas).toEqual(shown.map(({ snap }) => snap.seats[1].hand !== undefined));
+    expect(new Set(furas)).toEqual(new Set([false, true]));
+  });
+
   it("of mine is not noticed by the rivals", () => {
     const snap = { rules, me: 0, phase: "othersTurn", roundNo: 1, lastEvents: [], seats: [{ seat: 0, persona: null, status: "bust", cards: 3, persian: false, thinking: false }] } as unknown as GameSnapshot;
     expect(seenOf(snap).seats[0].status).toBe("stood");

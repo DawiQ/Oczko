@@ -1,7 +1,7 @@
 // The Wi‑Fi screens on an in-memory network: one phone hosts (a bot and a
 // friend at the table), another joins by code; both reach the table.
 import { Animated, BackHandler, Text, TextInput } from "react-native";
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { act, create as mount, type ReactTestRenderer } from "react-test-renderer";
 
 import { threshold } from "../../ai/policies";
 import { DEFAULT_RULES } from "../../engine/rules";
@@ -10,6 +10,16 @@ import { memoryKV } from "../../storage/kv";
 import { DialogProvider } from "../../ui/Dialog";
 import { LanScreen, type LanDeps } from "../LanScreen";
 import { MemoryNet } from "../transport";
+
+// Every screen is taken down after its test: the table has timers (a remark
+// disappears by itself).
+const mounted: ReactTestRenderer[] = [];
+const create = (el: React.ReactElement) => {
+  const r = mount(el);
+  mounted.push(r);
+  return r;
+};
+afterEach(() => act(() => mounted.splice(0).forEach((r) => r.unmount())));
 
 jest.setTimeout(60000);
 

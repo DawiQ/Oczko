@@ -80,6 +80,7 @@ describe("layout", () => {
   // Felts of a 360 × 640 and a 360 × 800 phone, and a bigger one.
   it.each([
     [360, 440],
+    [360, 540],
     [360, 600],
     [412, 700],
   ])("seats every rival inside a %i × %i felt without covering anyone", (w, h) => {
@@ -128,6 +129,7 @@ describe("layout", () => {
 
   it.each([
     [360, 440],
+    [360, 540],
     [360, 600],
     [412, 700],
   ])("a remark hides nobody else's head, nor the caption, nor my hand (%i × %i)", (w, h) => {
@@ -176,6 +178,7 @@ describe("layout", () => {
 
   it.each([
     [360, 440],
+    [360, 540],
     [360, 600],
     [412, 700],
   ])("fans any hand symmetrically beside its total (%i × %i)", (w, h) => {
