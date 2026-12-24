@@ -135,6 +135,7 @@ function resumeInfo(savedIn: SavedGame, str: Strings): ResumeInfo {
     seats: saved.setup.seats.map((s, i) => ({
       name: s.name,
       persona: s.kind === "bot" ? s.persona : null,
+      me: s.kind === "human",
       color: s.kind === "bot" ? personaById(s.persona)?.color ?? P.muted : P.accent,
       score: m.scores[i],
     })),
@@ -145,6 +146,7 @@ function GameScreen({
   source,
   opts,
   trainer,
+  banter,
   onExit,
   onNewGame,
   onRules,
@@ -153,6 +155,8 @@ function GameScreen({
   opts: UseGameOptions;
   /** The trainer's panel (the setting; always in training). */
   trainer: boolean;
+  /** The rivals' remarks (the setting). */
+  banter: boolean;
   onExit: () => void;
   onNewGame: () => void;
   onRules: (rules: Rules) => void;
@@ -176,6 +180,7 @@ function GameScreen({
       onNewGame={onNewGame}
       onRules={() => onRules(snapshot.rules)}
       onGiveUp={() => void clearSavedGame(opts.kv)}
+      banter={banter}
       trainer={on ? () => <TrainerPanel evaluation={hint} left={premium.hintsLeft} onAsk={ask} onMore={() => premium.showPaywall("hints")} /> : undefined}
       recommend={hint && typeof hint === "object" ? hint.best : null}
       newBadges={badges(str).filter((b) => fresh?.seed === game.getSetup().seed && fresh.ids.includes(b.id))}
@@ -379,7 +384,7 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
   switch (screen.name) {
     case "lan":
       return withLimit(
-        <LanScreen key={screen.key} kv={kv} rules={stored.rules} pace={tablePace} pro={premium.pro} looks={looks.effective} onExit={() => home()} deps={lanDeps} />
+        <LanScreen key={screen.key} kv={kv} rules={stored.rules} pace={tablePace} pro={premium.pro} looks={looks.effective} banter={stored.settings.banter} onExit={() => home()} deps={lanDeps} />
       );
     case "looks":
       return withLimit(<LooksScreen onBack={back} />);
@@ -455,6 +460,7 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
           source={screen.source}
           opts={gameOpts}
           trainer={stored.settings.trainer}
+          banter={stored.settings.banter}
           onExit={() => home()}
           onNewGame={() => setScreen({ name: "newGame", training: false })}
           onRules={(rules) => setScreen({ name: "rules", backToGame: true, rules })}

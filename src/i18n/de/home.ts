@@ -35,6 +35,8 @@ export const home: typeof pl.home = {
     haptics: "Vibration",
     trainer: "Trainer am Tisch",
     trainerSub: "Risiko, sich zu überkaufen, und Gewinnchancen bei deinem Zug",
+    banter: "Sprüche der Gegner",
+    banterSub: "Kurze Kommentare in Sprechblasen am Tisch",
     pace: "Tempo der Gegner",
     slow: "Langsam",
     normal: "Normal",

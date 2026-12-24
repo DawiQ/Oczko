@@ -35,6 +35,8 @@ export const home: typeof pl.home = {
     haptics: "Rezgés",
     trainer: "Edző az asztalnál",
     trainerSub: "A túllépés esélye és a nyerési esélyek a lépésednél",
+    banter: "Az ellenfelek beszólásai",
+    banterSub: "Rövid megjegyzések buborékokban az asztalnál",
     pace: "Ellenfelek tempója",
     slow: "Lassú",
     normal: "Normál",

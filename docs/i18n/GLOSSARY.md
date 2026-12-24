@@ -237,3 +237,23 @@ UK/RU/BCMS: `eastSlavicForm` (1, 21… / 2–4, 22–24… / reszta): UK „1 к
 RU „1 карта, 2 карты, 5 карт”, „1 балл, 2 балла, 5 баллов”, „1 раунд,
 2 раунда, 5 раундов”; BCMS „1 karta, 2 karte, 5 karata”, „1 bod, 2 boda,
 5 bodova”, „1 runda, 2 runde, 5 rundi”.
+
+---
+
+# Odzywki postaci (Etap 21)
+
+56 krótkich tekstów na język (`personas.*.says`), pisanych od nowa, nie
+tłumaczonych słowo w słowo. Najwyżej 36 znaków, bez rodzaju gramatycznego
+(mówiącego i słuchacza), bez słownictwa hazardu, bez wzmianki o tym, co ktoś
+ma w ręce. „hit” pada po dobraniu, zawsze niezależnie od karty.
+
+| id | Głos |
+|---|---|
+| zosia | dziecko: krótko, z zachwytem |
+| kuba | nastolatek: od niechcenia |
+| witek | pewny siebie ryzykant; „bust” odpowiada na jego własne „hit” (Co może pójść źle? → To mogło pójść źle.) |
+| hela | babcia: ciepło, z przysłowiem |
+| ola | rozsądna, sucha ironia |
+| marek | jedno słowo |
+| profesor | nauka: hipoteza, dowód, ocena |
+| hrabia | przesadna uprzejmość, wyniosłość |

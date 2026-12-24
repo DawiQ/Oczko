@@ -17,7 +17,7 @@ export interface ResumeInfo {
   title: string;
   line: string;
   /** `persona`: a bot's character (its portrait whatever the name's language). */
-  seats: { name: string; persona?: string | null; color: string; score: number }[];
+  seats: { name: string; persona?: string | null; me?: boolean; color: string; score: number }[];
 }
 
 const ACE_HEARTS = cardOf(14, 0);
@@ -86,7 +86,7 @@ function ResumeCard({ info, onResume }: { info: ResumeInfo; onResume: () => void
       <View style={s.resumeSeats} accessible accessibilityLabel={str.home.resume.scores(info.seats)}>
         {info.seats.map((x) => (
           <View key={x.name} style={s.resumeSeat}>
-            <Portrait name={x.name} persona={x.persona} size={28} color={x.color} />
+            <Portrait name={x.name} persona={x.persona} me={x.me} size={40} color={x.color} />
             <Text style={s.resumeScore}>{x.score}</Text>
           </View>
         ))}

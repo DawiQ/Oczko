@@ -10,7 +10,7 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "art": "node tools/render-art.js && node tools/render-game-art.js && node tools/render-cards.js",
+    "art": "node tools/render-art.js && node tools/render-game-art.js && node tools/render-cards.js && node tools/render-people.js",
     "stats": "tsx tools/stats.ts",
     "tournament": "tsx tools/tournament.ts",
     "sounds": "python3 tools/render-sounds.py",

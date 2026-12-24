@@ -799,9 +799,11 @@ i nowy styl są obok siebie.
   układ symboli; duże karty w ręce; mrugający as przy „Perskim oczku!”.
 - Brygada 1918 w całej aplikacji.
 
-### Etap 21 — Postacie
+### Etap 21 — Postacie ✅ (przegląd odzywek przez rodzimych użytkowników — u właściciela)
 - Osiem postaci z pięcioma minami, odzywki w dymkach (przełącznik „Odzywki
   rywali”), zasady reakcji z makiety; test: mina i dymek nie zdradzają kart.
+- Różnica wobec makiety: dymki nie wstrzymują gry, a słowo o wyniku pada na
+  panelu końca rundy (postać wychyla się zza niego), nie przed nim.
 
 ### Etap 22 — Stół i zeszyt
 - Rywale za stołem, obrus z haftem, wyniki i punkty (kreski) w zeszycie,

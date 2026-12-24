@@ -1,6 +1,6 @@
 // The table rendered from snapshots of a mocked game (no engine behind the buttons).
-import { Animated, Text } from "react-native";
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { Animated, Image, Text } from "react-native";
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 
 import { threshold } from "../../ai/policies";
 import { DEFAULT_RULES, PRESETS, type Rules } from "../../engine/rules";
@@ -8,8 +8,10 @@ import { GameController } from "../../game/GameController";
 import { INSTANT } from "../../game/pace";
 import { makeSetup, type GameMode } from "../../game/setup";
 import type { GameSnapshot, TableGame } from "../../game/TableGame";
+import { pl } from "../../i18n";
 import { memoryKV } from "../../storage/kv";
 import { DialogProvider } from "../../ui/Dialog";
+import { PEOPLE } from "../../ui/people";
 import { TableScreen } from "../TableScreen";
 
 const instant = () =>
@@ -109,6 +111,57 @@ describe("TableScreen", () => {
     await act(async () => button(r, "Pokaż wynik").props.onPress());
     expect(game.skipToEnd).toHaveBeenCalled();
     expect(textOf(r)).toContain("BANK");
+  });
+
+  it("a rival with a fura makes a face and says so; the remark is not read out", async () => {
+    const before = family.find((x) => x.phase === "myTurn")!;
+    const id = Math.max(...before.lastEvents.map((e) => e.id)) + 1;
+    const after: GameSnapshot = {
+      ...before,
+      seats: before.seats.map((x) => (x.seat === 1 ? { ...x, status: "bust", cards: 3 } : x)),
+      lastEvents: [{ id, event: { t: "bust", seat: 1 } }],
+    };
+    const text = pl.personas.ola.says.bust;
+    for (const banter of [true, false]) {
+      let now = before;
+      let tell = () => {};
+      const game = { ...fake(before), getSnapshot: () => now, subscribe: (fn: () => void) => ((tell = fn), () => {}) };
+      let r!: ReactTestRenderer;
+      await act(async () => {
+        r = create(
+          <DialogProvider>
+            <TableScreen game={game} kv={memoryKV()} onExit={jest.fn()} onNewGame={jest.fn()} banter={banter} />
+          </DialogProvider>
+        );
+      });
+      const faces = () => r.root.findAll((n) => (n.type as unknown) === Image).map((n) => n.props.source);
+      expect(faces()).not.toContain(PEOPLE.ola.bust);
+      await act(async () => {
+        now = after;
+        tell();
+      });
+      expect(faces()).toContain(PEOPLE.ola.bust);
+      expect(textOf(r).includes(text)).toBe(banter);
+      if (banter) {
+        let n: ReactTestInstance | null = r.root.findAll((x) => (x.type as unknown) === Text && x.props.children === text)[0];
+        while (n && n.props.importantForAccessibility !== "no-hide-descendants") n = n.parent;
+        expect(n).not.toBeNull();
+      }
+      await act(async () => r.unmount());
+    }
+  });
+
+  it("at the round's end somebody has the last word (unless the remarks are off)", async () => {
+    const snap = family.find((x) => x.phase === "roundEnd" && x.result!.points.some((p) => p > 0))!;
+    const says = snap.seats.flatMap((x) => (x.persona ? [pl.personas[x.persona].says.win, pl.personas[x.persona].says.yours] : []));
+    const said = async (banter: boolean) => {
+      const { r } = await render(snap, { banter });
+      const t = textOf(r);
+      await act(async () => r.unmount());
+      return says.filter((x) => t.includes(x)).length;
+    };
+    expect(await said(true)).toBe(1);
+    expect(await said(false)).toBe(0);
   });
 
   it("the round's end: every hand, the points, next round", async () => {

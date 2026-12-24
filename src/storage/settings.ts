@@ -14,22 +14,26 @@ export interface Settings {
   pace: PaceName;
   /** The trainer's panel at the table (outside Wi‑Fi games). */
   trainer: boolean;
+  /** The rivals' remarks in bubbles. Newer than v2: absent in older saves (on). */
+  banter: boolean;
   /** "auto": the phone's language. */
   lang: LangSetting;
 }
 
-type SettingsV1 = Omit<Settings, "v" | "lang"> & { v: 1 };
+type SettingsV1 = Omit<Settings, "v" | "lang" | "banter"> & { v: 1 };
+/** As saved: a field added later may be missing. */
+type SavedSettings = Omit<Settings, "banter"> & { banter?: boolean };
 
-export const DEFAULT_SETTINGS: Settings = { v: 2, sound: true, haptics: true, pace: "normal", trainer: false, lang: "auto" };
+export const DEFAULT_SETTINGS: Settings = { v: 2, sound: true, haptics: true, pace: "normal", trainer: false, banter: true, lang: "auto" };
 
-function looksLikeBase(s: SettingsV1 | Settings): boolean {
+function looksLikeBase(s: SettingsV1 | SavedSettings): boolean {
   return typeof s.sound === "boolean" && typeof s.haptics === "boolean" && ["slow", "normal", "fast"].includes(s.pace) && typeof s.trainer === "boolean";
 }
 
-export function looksLikeSettings(x: unknown): x is Settings {
+export function looksLikeSettings(x: unknown): x is SavedSettings {
   if (typeof x !== "object" || x === null) return false;
-  const s = x as Settings;
-  return s.v === 2 && looksLikeBase(s) && isLangSetting(s.lang);
+  const s = x as SavedSettings;
+  return s.v === 2 && looksLikeBase(s) && isLangSetting(s.lang) && (s.banter === undefined || typeof s.banter === "boolean");
 }
 
 export function looksLikeSettingsV1(x: unknown): x is SettingsV1 {
@@ -40,9 +44,9 @@ export function looksLikeSettingsV1(x: unknown): x is SettingsV1 {
 
 export async function loadSettings(kv: KV): Promise<Settings> {
   const now = await readJSON(kv, SETTINGS_KEY, looksLikeSettings);
-  if (now) return now;
+  if (now) return { ...DEFAULT_SETTINGS, ...now };
   const old = await readJSON(kv, SETTINGS_KEY_V1, looksLikeSettingsV1);
-  return old ? { ...old, v: 2, lang: "auto" } : DEFAULT_SETTINGS;
+  return old ? { ...DEFAULT_SETTINGS, ...old, v: 2 } : DEFAULT_SETTINGS;
 }
 
 export const saveSettings = (kv: KV, s: Settings) => writeJSON(kv, SETTINGS_KEY, s);

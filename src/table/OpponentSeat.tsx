@@ -10,7 +10,8 @@ import { CARD_DIM, CardBack, CardFace } from "../ui/cards";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
 import { Portrait } from "../ui/Portrait";
-import { cardMargin, PORTRAIT_SIZE, type SeatSize } from "./layout";
+import type { Face } from "../ui/people";
+import { cardMargin, type SeatSize } from "./layout";
 import { statusLabel } from "./texts";
 
 /** A card that flips into view (scaleX 0 → 1) when it appears. */
@@ -78,17 +79,32 @@ export function seatA11y(seat: SeatInfo, s: Strings = pl): string {
   return parts.join(", ");
 }
 
-export function OpponentSeat({ seat, size, width, reduceMotion }: { seat: SeatInfo; size: SeatSize; /** px */ width: number; reduceMotion: boolean }) {
+export function OpponentSeat({
+  seat,
+  size,
+  head,
+  width,
+  face,
+  reduceMotion,
+}: {
+  seat: SeatInfo;
+  size: SeatSize;
+  /** The head's size, px. */
+  head: number;
+  /** px */
+  width: number;
+  face?: Face;
+  reduceMotion: boolean;
+}) {
   const str = useStrings();
-  const p = PORTRAIT_SIZE[size];
   const status = statusLabel(seat, str);
   const shown = seat.hand;
   const faceMargin = cardMargin(shown?.length ?? 0, CARD_DIM.sm.w, width, 12);
   const backMargin = cardMargin(seat.cards, CARD_DIM.xs.w, width, 13);
   return (
-    <View style={[s.seat, { width }, size === "sm" && s.seatSm, seat.status === "bust" && s.dim]} accessible accessibilityLabel={seatA11y(seat, str)}>
+    <View style={[s.seat, { width }, size === "sm" && s.seatSm]} accessible accessibilityLabel={seatA11y(seat, str)}>
       <View>
-        <Portrait name={seat.name} persona={seat.persona} size={p} color={seat.color} ring={seat.color} />
+        <Portrait name={seat.name} persona={seat.persona} size={head} color={seat.color} face={face} />
         <View style={[s.score, { borderColor: seat.color }]}>
           <ScorePop value={seat.score} reduceMotion={reduceMotion}>
             <Text style={s.scoreText} maxFontSizeMultiplier={1.2}>{seat.score}</Text>
@@ -99,16 +115,18 @@ export function OpponentSeat({ seat, size, width, reduceMotion }: { seat: SeatIn
             <Text style={s.bankText} maxFontSizeMultiplier={1.2}>{str.table.seat.bankMark}</Text>
           </View>
         )}
+      </View>
+      <View style={s.nameRow}>
         {seat.isDealer && !seat.isBank && (
           <View style={s.dealer}>
             <Text style={s.dealerText} allowFontScaling={false}>{str.table.seat.dealerMark}</Text>
           </View>
         )}
+        <Text style={[s.name, size === "sm" && s.nameSm]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+          {seat.name}
+        </Text>
       </View>
-      <Text style={[s.name, size === "sm" && s.nameSm]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-        {seat.name}
-      </Text>
-      <View style={s.cards}>
+      <View style={[s.cards, seat.status === "bust" && s.dim]}>
         {shown
           ? shown.map((c, i) => (
               <View key={c} style={{ marginLeft: i ? faceMargin : 0 }}>
@@ -159,8 +177,8 @@ const s = StyleSheet.create({
   dim: { opacity: 0.75 },
   score: {
     position: "absolute",
-    right: -8,
-    bottom: -4,
+    right: -3,
+    bottom: -3,
     minWidth: 22,
     height: 22,
     borderRadius: 11,
@@ -173,9 +191,10 @@ const s = StyleSheet.create({
   scoreText: { color: P.text, fontFamily: DISPLAY, fontSize: 12 },
   bank: { position: "absolute", top: -10, alignSelf: "center", backgroundColor: P.accent, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, elevation: 3 },
   bankText: { color: P.onAccent, fontSize: 9, fontWeight: "800", letterSpacing: 0.4 },
-  dealer: { position: "absolute", left: -8, top: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: "#F3EEE2", alignItems: "center", justifyContent: "center", elevation: 3 },
-  dealerText: { color: P.black, fontFamily: DISPLAY, fontSize: 11 },
-  name: { color: P.feltText, fontSize: 12, fontWeight: "700", maxWidth: "100%" },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 4, maxWidth: "100%" },
+  dealer: { width: 16, height: 16, borderRadius: 8, backgroundColor: "#F3EEE2", alignItems: "center", justifyContent: "center" },
+  dealerText: { color: P.black, fontFamily: DISPLAY, fontSize: 10, lineHeight: 13, includeFontPadding: false },
+  name: { color: P.feltText, fontSize: 12, fontWeight: "700", flexShrink: 1 },
   nameSm: { fontSize: 10.5 },
   cards: { flexDirection: "row", minHeight: 32, alignItems: "center" },
   total: { color: P.text, fontFamily: DISPLAY, fontSize: 13, maxWidth: 100 },

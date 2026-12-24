@@ -1,10 +1,14 @@
 // Base components: Button3D, Dialog, BottomSheet, Header, cards, Portrait.
+import fs from "fs";
+import path from "path";
+
 import { Animated, Image, Pressable, Text } from "react-native";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 
 import { cardOf } from "../../engine/cards";
 import { BottomSheet } from "../BottomSheet";
 import { Button3D } from "../Button3D";
+import { PERSONAS } from "../../ai/personas";
 import { DICTIONARIES } from "../../i18n";
 import { BACKS, DECKS } from "../../premium/looks";
 import { CARD_DIM, CardBack, CardFace, cardSpoken, pipsOf, rankLabel, rankLine, rankSize, type CardSize } from "../cards";
@@ -12,6 +16,7 @@ import { segmentRows } from "../controls";
 import { DialogProvider, useConfirm, type ConfirmOptions } from "../Dialog";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { Header } from "../Header";
+import { FACES, PEOPLE, PEOPLE_SMALL, YOU, YOU_SMALL } from "../people";
 import { Portrait, splitCopy } from "../Portrait";
 
 // Animations finish at once (the flow is tested here, not the motion).
@@ -208,6 +213,8 @@ describe("Portrait", () => {
     expect(splitCopy("Pan Kowalski")).toEqual({ base: "Pan Kowalski", copy: "" });
   });
 
+  const source = (el: React.ReactElement) => render(el).root.findAll((n) => (n.type as unknown) === Image)[0]?.props.source;
+
   it("draws the initial and the copy badge without a portrait", () => {
     const r = render(<Portrait name="Gość III" size={48} color="#B9D86A" />);
     const t = textOf(r);
@@ -216,9 +223,43 @@ describe("Portrait", () => {
   });
 
   it("draws a character's portrait", () => {
-    const r = render(<Portrait name="Hela II" size={48} color="#B9D86A" />);
+    const r = render(<Portrait name="Hattie II" persona="hela" size={48} color="#B9D86A" />);
     expect(r.root.findAll((n) => n.props.source !== undefined).length).toBeGreaterThan(0);
     expect(textOf(r)).toContain("II");
+    // A person who happens to be called Hela is not the character.
+    expect(source(<Portrait name="Hela" size={48} />)).toBeUndefined();
+    expect(source(<Portrait name="X" persona="nobody" size={48} />)).toBeUndefined();
+  });
+});
+
+describe("faces", () => {
+  it("every character has five drawings of its own, in both sizes", () => {
+    for (const set of [PEOPLE, PEOPLE_SMALL]) {
+      expect(Object.keys(set).sort()).toEqual(PERSONAS.map((p) => p.id).sort());
+      for (const p of PERSONAS) expect(Object.keys(set[p.id])).toEqual([...FACES]);
+    }
+    const dir = path.join(__dirname, "../../../assets/people");
+    for (const p of PERSONAS)
+      for (const f of FACES)
+        for (const sm of ["", "-sm"]) {
+          const file = fs.readFileSync(path.join(dir, `${p.id}-${f}${sm}.webp`));
+          expect(file.toString("latin1", 8, 12)).toBe("WEBP");
+        }
+    // The table of files names the right ones (no copy-paste slips).
+    const code = fs.readFileSync(path.join(__dirname, "../people.ts"), "utf8");
+    const named = [...code.matchAll(/^ {4}(\w+): require\("[^"]*\/(\w+)-(\w+?)(-sm)?\.webp"\)/gm)];
+    expect(named).toHaveLength(PERSONAS.length * FACES.length * 2);
+    expect(named.filter((m) => m[1] !== m[3])).toEqual([]);
+    expect(new Set(named.map((m) => m[2] + m[3] + (m[4] ?? ""))).size).toBe(named.length);
+  });
+
+  it("my eye shuts after a fura; the small drawings serve the lists", () => {
+    const rendered = (el: React.ReactElement) => render(el).root.findAll((n) => (n.type as unknown) === Image)[0].props.source;
+    expect(rendered(<Portrait name="Ty" me size={40} />)).toBe(YOU_SMALL.open);
+    expect(rendered(<Portrait name="Ty" me size={40} face="bust" />)).toBe(YOU_SMALL.shut);
+    expect(rendered(<Portrait name="Ty" me size={80} />)).toBe(YOU.open);
+    expect(rendered(<Portrait name="Ola" persona="ola" size={40} face="wow" />)).toBe(PEOPLE_SMALL.ola.wow);
+    expect(rendered(<Portrait name="Ola" persona="ola" size={80} />)).toBe(PEOPLE.ola.calm);
   });
 });
 

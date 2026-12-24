@@ -115,7 +115,7 @@ export function ProfileScreen({
 
       {pro && next && (
         <View style={s.panel}>
-          <Portrait name={str.personas[next.persona.id].name} persona={next.persona.id} size={42} color={next.persona.color} />
+          <Portrait name={str.personas[next.persona.id].name} persona={next.persona.id} size={56} color={next.persona.color} />
           <View style={{ flex: 1 }}>
             <Text style={s.small}>{t.nextRival}</Text>
             <Text style={s.name}>{str.personas[next.persona.id].name}</Text>
@@ -146,7 +146,7 @@ export function ProfileScreen({
               const x = stats.byPersona[p.id];
               return (
                 <View key={p.id} style={s.line}>
-                  <Portrait name={str.personas[p.id].name} persona={p.id} size={24} color={p.color} />
+                  <Portrait name={str.personas[p.id].name} persona={p.id} size={36} color={p.color} />
                   <Text style={[s.lineName, { flex: 1 }]}>{str.personas[p.id].name}</Text>
                   <Text style={s.lineValue}>{t.rivalLine(x.won, x.matches)}</Text>
                 </View>

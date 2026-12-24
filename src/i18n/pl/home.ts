@@ -34,6 +34,8 @@ export const home = {
     haptics: "Wibracje",
     trainer: "Trener przy stole",
     trainerSub: "Szansa na furę i szanse wygranej podczas ruchu",
+    banter: "Odzywki rywali",
+    banterSub: "Krótkie komentarze w dymkach przy stole",
     pace: "Tempo rywali",
     slow: "Wolne",
     normal: "Normalne",

@@ -9,6 +9,8 @@ import { Button3D } from "../ui/Button3D";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
 import { Portrait } from "../ui/Portrait";
+import { endFace } from "./banter";
+import { Bubble } from "./Bubble";
 import { CardRow } from "./CardRow";
 import { Confetti } from "./Effects";
 import { headline } from "./texts";
@@ -52,15 +54,46 @@ export function ScoreBars({ snap }: { snap: GameSnapshot }) {
   );
 }
 
-export function RoundEndPanel({ snap, onNext, onReplay }: { snap: GameSnapshot; /** Absent at a Wi‑Fi guest's table: the host deals. */ onNext?: () => void; onReplay?: () => void }) {
+/** Who has the last word, in the table's language. */
+export interface Quote {
+  seat: number;
+  text: string;
+}
+
+/** The speaker leans over the panel's edge: head size, how much of it hides. */
+const SPEAKER = 84;
+const SPEAKER_IN = 6;
+
+export function RoundEndPanel({
+  snap,
+  quote,
+  onNext,
+  onReplay,
+  reduceMotion = false,
+}: {
+  snap: GameSnapshot;
+  quote?: Quote | null;
+  /** Absent at a Wi‑Fi guest's table: the host deals. */
+  onNext?: () => void;
+  onReplay?: () => void;
+  reduceMotion?: boolean;
+}) {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const str = useStrings();
   const t = str.table.roundEnd;
   const h = headline(snap, str);
   const order = snap.view.bank === null ? snap.seats : [...snap.seats.filter((x) => !x.isBank), ...snap.seats.filter((x) => x.isBank)];
+  const speaker = quote ? snap.seats[quote.seat] : null;
   return (
-    <View style={[s.panel, { paddingBottom: insets.bottom + 14, maxHeight: window.height - insets.top - 8 }]} accessibilityViewIsModal>
+    <View style={[s.panel, { paddingBottom: insets.bottom + 14, maxHeight: window.height - insets.top - (speaker ? SPEAKER : 8) }]} accessibilityViewIsModal>
+      {speaker && (
+        <View style={s.speaker} pointerEvents="none">
+          <Bubble key={snap.roundNo} text={quote!.text} tail="right" reduceMotion={reduceMotion} style={s.speakerBubble} />
+          <Portrait name={speaker.name} persona={speaker.persona} size={SPEAKER} color={speaker.color} face="win" />
+        </View>
+      )}
+      <View style={s.panelBack} />
       <View style={s.grab} />
       <View style={s.headRow}>
         <Text style={s.title} accessibilityRole="header" accessibilityLiveRegion="polite">
@@ -76,7 +109,7 @@ export function RoundEndPanel({ snap, onNext, onReplay }: { snap: GameSnapshot; 
           const special = x.value?.special ? str.table.specials[x.value.special] : null;
           return (
             <View key={x.seat} style={[s.row, order.length > 5 && s.rowTight]} accessible accessibilityLabel={t.row(x.name, x.isBank, x.value, special ? `${special}, ${o.text}` : o.text)}>
-              <Portrait name={x.name} persona={x.persona} size={30} color={x.color} />
+              <Portrait name={x.name} persona={x.persona} me={x.seat === snap.me} size={order.length > 5 ? 36 : 42} color={x.color} face={endFace(snap, x.seat)} />
               <View style={s.who}>
                 <Text style={s.whoText} numberOfLines={1}>
                   {t.who(x.name, x.isBank)}
@@ -119,9 +152,11 @@ export function MatchEndPanel({
   onExit,
   onReplay,
   reduceMotion,
+  quote,
   newBadges = [],
 }: {
   snap: GameSnapshot;
+  quote?: Quote | null;
   /** Badges earned in this match (names and descriptions). */
   newBadges?: { name: string; desc: string }[];
   /** Absent at a Wi‑Fi guest's table (the host decides). */
@@ -139,6 +174,7 @@ export function MatchEndPanel({
   const podium = [ranked[1], ranked[0], ranked[2]].filter(Boolean) as SeatInfo[];
   // "1 runda" can end in a draw: whoever scored has something to celebrate.
   const won = snap.winner === snap.me || (snap.winner === null && (snap.result?.points[snap.me] ?? 0) > 0);
+  const speaker = quote ? podium.findIndex((x) => x.seat === quote.seat) : -1;
   /** Equal points share a place. */
   const placeOf = (x: SeatInfo) => 1 + ranked.filter((y) => y.score > x.score).length;
   return (
@@ -149,14 +185,17 @@ export function MatchEndPanel({
         <Text style={s.big} accessibilityRole="header" accessibilityLiveRegion="polite">
           {h.title}
         </Text>
-        <View style={s.podium}>
+        {speaker >= 0 && (
+          <Bubble text={quote!.text} tail="down" tailShift={(speaker - (podium.length - 1) / 2) * (STEP + STEP_GAP)} reduceMotion={reduceMotion} style={s.endBubble} />
+        )}
+        <View style={[s.podium, speaker >= 0 && { marginTop: 12 }]}>
           {podium.map((x) => {
             const place = placeOf(x);
             const top = place === 1;
             return (
               <View key={x.seat} style={s.step} accessible accessibilityLabel={t.placeA11y(place, x.name, x.score)}>
                 {top && <Text style={s.crown}>★</Text>}
-                <Portrait name={x.name} persona={x.persona} size={top ? 70 : 54} color={x.color} ring={x.color} />
+                <Portrait name={x.name} persona={x.persona} me={x.seat === snap.me} size={top ? 92 : 72} color={x.color} face={endFace(snap, x.seat)} />
                 <Text style={s.stepName} numberOfLines={1}>
                   {x.name}
                 </Text>
@@ -190,22 +229,27 @@ export function MatchEndPanel({
   );
 }
 
+/** The podium's steps, px. */
+const STEP = 100;
+const STEP_GAP = 8;
+
 const s = StyleSheet.create({
   panel: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: P.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: 1,
-    borderColor: P.line,
     paddingHorizontal: 16,
     paddingTop: 10,
     zIndex: 40,
     elevation: 40,
   },
+  /** The panel's paper: over the speaker's shoulders. */
+  panelBack: { ...StyleSheet.absoluteFill, backgroundColor: P.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, borderColor: P.line },
+  /** On the right: the menu button stays in sight over a tall panel. */
+  speaker: { position: "absolute", left: 60, right: 16, top: SPEAKER_IN - SPEAKER, height: SPEAKER, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 12 },
+  speakerBubble: { flexShrink: 1, marginBottom: 14 },
+  endBubble: { marginTop: 18, maxWidth: 260 },
   grab: { width: 40, height: 5, borderRadius: 3, backgroundColor: P.line, alignSelf: "center", marginBottom: 10 },
   headRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   title: { color: P.text, fontFamily: DISPLAY, fontSize: 21, flex: 1 },
@@ -233,8 +277,8 @@ const s = StyleSheet.create({
   endContent: { alignItems: "center", paddingBottom: 10 },
   subTop: { color: P.muted, fontSize: 13 },
   big: { color: P.text, fontFamily: DISPLAY, fontSize: 30, textAlign: "center", marginTop: 4 },
-  podium: { flexDirection: "row", alignItems: "flex-end", gap: 10, marginTop: 30 },
-  step: { width: 96, alignItems: "center", gap: 6 },
+  podium: { flexDirection: "row", alignItems: "flex-end", gap: STEP_GAP, marginTop: 30 },
+  step: { width: STEP, alignItems: "center", gap: 6 },
   crown: { color: P.accent, fontSize: 26, marginBottom: -4 },
   stepName: { color: P.text, fontSize: 13, fontWeight: "700" },
   block: { width: "100%", borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: P.surface2, borderWidth: 1, borderColor: P.line, alignItems: "center", justifyContent: "center" },

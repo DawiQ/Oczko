@@ -1,5 +1,5 @@
-// Settings (⚙︎ in the lobby): sound, haptics, the bots' pace, the trainer,
-// the house rules, the one-time tips again.
+// Settings (⚙︎ in the lobby): sound, haptics, the trainer, the rivals' remarks,
+// the bots' pace, the house rules, the one-time tips again.
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -44,6 +44,7 @@ export function SettingsSheet({
       <SwitchRow label={t.sound} value={settings.sound} onChange={(sound) => set({ sound })} />
       <SwitchRow label={t.haptics} value={settings.haptics} onChange={(haptics) => set({ haptics })} />
       <SwitchRow label={t.trainer} sub={t.trainerSub} value={settings.trainer} onChange={(trainer) => set({ trainer })} />
+      <SwitchRow label={t.banter} sub={t.banterSub} value={settings.banter} onChange={(banter) => set({ banter })} />
       <Label>{t.pace}</Label>
       <Segmented
         label={t.pace}

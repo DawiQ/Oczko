@@ -14,13 +14,17 @@ describe("preferences in storage", () => {
     expect(looksLikeSettings({ ...DEFAULT_SETTINGS, pace: "turbo" })).toBe(false);
     expect(await loadSettings(memoryKV({ [SETTINGS_KEY]: "{" }))).toEqual(DEFAULT_SETTINGS);
     expect(looksLikeSettings({ ...DEFAULT_SETTINGS, lang: "xx" })).toBe(false);
+    expect(looksLikeSettings({ ...DEFAULT_SETTINGS, banter: "no" })).toBe(false);
+    // Saved before the rivals talked: everything stays, the remarks are on.
+    const { banter: _, ...older } = { ...DEFAULT_SETTINGS, sound: false, lang: "de" as const };
+    expect(await loadSettings(memoryKV({ [SETTINGS_KEY]: JSON.stringify(older) }))).toEqual({ ...older, banter: true });
     await saveSettings(kv, { ...DEFAULT_SETTINGS, lang: "pl" });
     expect((await loadSettings(kv)).lang).toBe("pl");
   });
 
   it("settings v1 (without the language) are moved over", async () => {
     const v1 = { v: 1, sound: false, haptics: true, pace: "slow", trainer: true };
-    expect(await loadSettings(memoryKV({ [SETTINGS_KEY_V1]: JSON.stringify(v1) }))).toEqual({ ...v1, v: 2, lang: "auto" });
+    expect(await loadSettings(memoryKV({ [SETTINGS_KEY_V1]: JSON.stringify(v1) }))).toEqual({ ...v1, v: 2, lang: "auto", banter: true });
     // v2 wins over v1.
     const kv = memoryKV({ [SETTINGS_KEY_V1]: JSON.stringify(v1), [SETTINGS_KEY]: JSON.stringify({ ...DEFAULT_SETTINGS, pace: "fast" }) });
     expect((await loadSettings(kv)).pace).toBe("fast");

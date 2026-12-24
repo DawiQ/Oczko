@@ -95,7 +95,7 @@ export function NewGameScreen({
           <View style={s.panel}>
             {PERSONAS.map((p, i) => (
               <View key={p.id} style={[s.persona, i === PERSONAS.length - 1 && { borderBottomWidth: 0 }]}>
-                <Portrait name={str.personas[p.id].name} persona={p.id} size={34} color={p.color} />
+                <Portrait name={str.personas[p.id].name} persona={p.id} size={44} color={p.color} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={s.nameRow}>
                     <Text style={s.name}>{str.personas[p.id].name}</Text>

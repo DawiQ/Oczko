@@ -5,6 +5,12 @@ import type { PolicySpec } from "./policies";
 
 export type PersonaId = "zosia" | "kuba" | "hela" | "ola" | "witek" | "marek" | "profesor" | "hrabia";
 
+/** What a character may say at the table: a new match, its own card, its own
+ *  "Starczy", its fura, its point, someone else's perskie oczko, your point.
+ *  When: src/table/banter.ts; the words: the dictionaries (`personas`). */
+export const LINES = ["hello", "hit", "stand", "bust", "win", "wow", "yours"] as const;
+export type Line = (typeof LINES)[number];
+
 export interface Persona {
   id: PersonaId;
   color: string;

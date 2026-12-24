@@ -2,7 +2,7 @@
 // my hand as a fan at the bottom, "Dobieram" / "Starczy" on the wooden rail,
 // the round's end and the match's end. Works on any `TableGame` (local game,
 // Wi‑Fi host or guest) and sees only its snapshot.
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BackHandler, Image, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -24,13 +24,16 @@ import { haptic } from "../ui/haptics";
 import { useReduceMotion } from "../ui/motion";
 import { P } from "../ui/palette";
 import { playSound } from "../ui/sound";
+import { faceOf, lastWord, seenOf } from "./banter";
+import { Bubble } from "./Bubble";
 import { FuraStamp, PersianOverlay } from "./Effects";
 import { Hand } from "./Hand";
 import { hintFor, hintText, loadHints, saveHints, type HintId } from "./hints";
-import { handRoom, handSize, isLow, middleOf, opponentsOf, seatSize, seatSpots, seatWidth } from "./layout";
+import { bubbleSpot, captionWidth, handRoom, handSize, headSize, isLow, middleOf, opponentsOf, seatSize, seatSpots, seatWidth } from "./layout";
 import { OpponentSeat, ScorePop } from "./OpponentSeat";
 import { MatchEndPanel, RoundEndPanel, ScoreBars } from "./RoundEnd";
 import { caption } from "./texts";
+import { useBanter } from "./useBanter";
 
 const ACES = [cardOf(14, 0), cardOf(14, 3)];
 
@@ -92,6 +95,7 @@ export function TableScreen({
   guest,
   banner,
   menuExtra,
+  banter: say = true,
 }: {
   game: TableGame;
   kv: KV;
@@ -119,6 +123,8 @@ export function TableScreen({
   banner?: ReactNode;
   /** More menu rows (Wi‑Fi: quick reactions). */
   menuExtra?: ReactNode;
+  /** The rivals' remarks in bubbles (the setting; their faces always react). */
+  banter?: boolean;
 }) {
   const snap = useSyncExternalStore(game.subscribe, game.getSnapshot);
   const str = useStrings();
@@ -126,7 +132,7 @@ export function TableScreen({
   const insets = useSafeAreaInsets();
   const confirm = useConfirm();
   const reduceMotion = useReduceMotion();
-  const [felt, setFelt] = useState({ w: 360, h: 460 });
+  const [felt, setFelt] = useState({ w: 360, h: 460, y: 90 });
   const [menu, setMenu] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [seen, setSeen] = useState<HintId[] | null>(null);
@@ -153,7 +159,15 @@ export function TableScreen({
     setPersianId(persianEv.id);
     setPersian({ name: mine ? null : snap.seats[seat].name, aces: mine && snap.view.myHand.length === 2 ? snap.view.myHand : ACES });
   }
-  const closePersian = useCallback(() => setPersian(null), []);
+  // The rivals' faces and remarks, from what this table shows.
+  const table = useMemo(() => seenOf(snap), [snap]);
+  const { banter, talk, salt } = useBanter(table, say);
+  const closePersian = useCallback(() => {
+    setPersian(null);
+    banter.persianShown();
+  }, [banter]);
+  const word = say && snap.result ? lastWord(snap, salt) : null;
+  const quote = word ? { seat: word.seat, text: str.personas[snap.seats[word.seat].persona!].says[word.line] } : null;
   const prevPhase = useRef(snap.phase);
   const prevRound = useRef(snap.roundNo);
   useEffect(() => {
@@ -184,8 +198,8 @@ export function TableScreen({
   }, [hint, seen, kv]);
 
   const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    if (width !== felt.w || height !== felt.h) setFelt({ w: width, h: height });
+    const { width, height, y } = e.nativeEvent.layout;
+    if (width !== felt.w || height !== felt.h || y !== felt.y) setFelt({ w: width, h: height, y });
   };
 
   const me = snap.seats[snap.me];
@@ -193,6 +207,10 @@ export function TableScreen({
   const spots = seatSpots(opp.length, felt.h);
   const size = seatSize(opp.length);
   const seatW = seatWidth(opp.length, felt.w);
+  const head = headSize(opp.length, felt.h);
+  const said = talk.said;
+  const speaker = said ? opp.indexOf(said.seat) : -1;
+  const bubble = speaker >= 0 ? bubbleSpot(speaker, opp.length, felt.w, felt.h) : null;
   const middle = middleOf(opp.length, felt.h);
   const myTurn = snap.phase === "myTurn";
   const canHit = myTurn && snap.view.legal.includes("hit") && (!allowed || allowed.includes("hit"));
@@ -254,9 +272,10 @@ export function TableScreen({
           {opp.map((seat, i) => (
             <View
               key={seat}
-              style={[s.seatSpot, { width: seatW, left: spots[i].x * felt.w - seatW / 2, top: spots[i].top }]}
+              // Whoever has the last word leans over the round's end instead.
+              style={[s.seatSpot, { width: seatW, left: spots[i].x * felt.w - seatW / 2, top: spots[i].top }, ended && quote?.seat === seat && s.away]}
             >
-              <OpponentSeat seat={snap.seats[seat]} size={size} width={seatW} reduceMotion={reduceMotion} />
+              <OpponentSeat seat={snap.seats[seat]} size={size} head={head} width={seatW} face={faceOf(table.seats[seat], talk)} reduceMotion={reduceMotion} />
             </View>
           ))}
 
@@ -268,7 +287,7 @@ export function TableScreen({
 
           {/* Under the stock: what is going on, and one panel (never over one another). */}
           <View style={[s.middle, { top: middle.caption, bottom: handRoom(felt.h) }]} pointerEvents="box-none">
-            <Text style={s.caption} accessibilityLiveRegion="polite" numberOfLines={2} maxFontSizeMultiplier={1.4}>
+            <Text style={[s.caption, { maxWidth: captionWidth(opp.length, felt.w, felt.h) }]} accessibilityLiveRegion="polite" numberOfLines={2} maxFontSizeMultiplier={1.4}>
               {line}
             </Text>
             {coach ? (
@@ -287,11 +306,31 @@ export function TableScreen({
             ) : null}
           </View>
 
+          {ended && <View style={s.shade} pointerEvents="none" />}
+
           <View style={s.handBox}>
             <Hand cards={me.hand ?? []} value={snap.view.myValue} reduceMotion={reduceMotion} highlight={at21} size={handSize(felt.h, me.hand?.length)} />
             {me.status === "bust" && <FuraStamp key={`bust-${snap.roundNo}`} reduceMotion={reduceMotion} />}
           </View>
         </View>
+
+        {/* One remark at a time, over the felt and the rail above it. Not read out:
+            the caption already tells what happens. */}
+        {said && bubble && (
+          <View
+            key={said.id}
+            style={[s.bubble, { left: bubble.left, width: bubble.width }, bubble.place === "above" ? { top: felt.y + bubble.y - 200, height: 200, justifyContent: "flex-end" } : { top: felt.y + bubble.y }]}
+            pointerEvents="none"
+          >
+            <Bubble
+              text={str.personas[snap.seats[said.seat].persona!].says[said.line]}
+              tail={typeof bubble.tail === "number" ? "down" : bubble.tail}
+              tailAt={typeof bubble.tail === "number" ? bubble.tail : undefined}
+              within={bubble.width}
+              reduceMotion={reduceMotion}
+            />
+          </View>
+        )}
 
         <View style={[s.bottom, { paddingBottom: insets.bottom + 10 }]} {...covered(ended)}>
           <Image source={ART.woodBottom} style={StyleSheet.absoluteFill} resizeMode="cover" />
@@ -322,7 +361,7 @@ export function TableScreen({
             <>
               <Button3D label={t.actions.hit} tone="off" disabled style={s.btn} big />
               {snap.canSkip ? (
-                <Button3D label={t.actions.skip} tone="dark" onPress={() => game.skipToEnd()} style={s.btn} big testID="skip" accessibilityHint={t.actions.skipHint} />
+                <Button3D label={t.actions.skip} tone="dark" onPress={() => (banter.mute(), game.skipToEnd())} style={s.btn} big testID="skip" accessibilityHint={t.actions.skipHint} />
               ) : (
                 <Button3D label={t.actions.stand} tone="off" disabled style={s.btn} big />
               )}
@@ -332,11 +371,12 @@ export function TableScreen({
       </View>
 
       <View style={s.panels} pointerEvents="box-none" {...covered(menu || rulesOpen || persian !== null)}>
-        {snap.phase === "roundEnd" && <RoundEndPanel snap={snap} onNext={guest ? undefined : () => game.nextRound()} onReplay={() => game.replayRound()} />}
+        {snap.phase === "roundEnd" && <RoundEndPanel snap={snap} quote={quote} reduceMotion={reduceMotion} onNext={guest ? undefined : () => game.nextRound()} onReplay={() => game.replayRound()} />}
         {snap.phase === "matchEnd" && endPanel}
         {snap.phase === "matchEnd" && !endPanel && (
           <MatchEndPanel
             snap={snap}
+            quote={quote}
             newBadges={newBadges}
             onRematch={guest ? undefined : () => game.rematch()}
             onNewGame={guest ? undefined : onNewGame}
@@ -398,11 +438,13 @@ const s = StyleSheet.create({
   myScore: { color: "#F3E3CF", fontFamily: DISPLAY, fontSize: 17 },
   felt: { flex: 1, overflow: "hidden", backgroundColor: P.felt },
   seatSpot: { position: "absolute", alignItems: "center" },
+  away: { opacity: 0 },
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(10,18,14,0.5)", zIndex: 34, elevation: 34 },
   stock: { position: "absolute", alignSelf: "center", width: 50, height: 72 },
   stockLow: { width: 34, height: 46 },
   stockCard: { position: "absolute" },
   middle: { position: "absolute", left: 10, right: 10, alignItems: "center", justifyContent: "space-between", gap: 6, zIndex: 30, elevation: 30 },
-  caption: { color: P.feltText, fontSize: 13, fontWeight: "600", backgroundColor: "rgba(0,0,0,0.32)", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, overflow: "hidden", textAlign: "center" },
+  caption: { color: P.feltText, fontSize: 13, fontWeight: "600", backgroundColor: "rgba(0,0,0,0.32)", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 15, overflow: "hidden", textAlign: "center" },
   trainer: { alignSelf: "stretch" },
   tip: {
     alignSelf: "stretch",
@@ -423,6 +465,7 @@ const s = StyleSheet.create({
   tipBtn: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: P.accent },
   tipBtnText: { color: P.onAccent, fontWeight: "800" },
   banner: { position: "absolute", top: 6, left: 10, right: 10, zIndex: 35, elevation: 35, gap: 6 },
+  bubble: { position: "absolute", zIndex: 38, elevation: 38 },
   handBox: { position: "absolute", left: 0, right: 0, bottom: 10 },
   bottom: { overflow: "hidden", flexDirection: "row", gap: 10, paddingHorizontal: 12, paddingTop: 14, borderTopWidth: 3, borderTopColor: "#2B190B" },
   btn: { flex: 1 },

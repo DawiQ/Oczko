@@ -35,6 +35,8 @@ export const home: typeof pl.home = {
     haptics: "Vibrace",
     trainer: "Trenér u stolu",
     trainerSub: "Riziko přetažení a šance na výhru při tvém tahu",
+    banter: "Hlášky soupeřů",
+    banterSub: "Krátké komentáře v bublinách u stolu",
     pace: "Tempo soupeřů",
     slow: "Pomalé",
     normal: "Normální",

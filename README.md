@@ -28,7 +28,8 @@ TypeScript. Gra na punkty, bez obstawiania: wygrana runda = +1 punkt.
 | 18 | Pontoon (pontoon, pięć kart) | gotowe |
 | 19 | Zestaw Huszonegyes (Węgry) | gotowe |
 | 20 | Nowy wygląd: własne karty, mrugający as, czcionka Brygada 1918 | gotowe |
-| 21–23 | Nowy wygląd: postacie, stół i zeszyt, lobby jako stół (`PLAN.md` §14) | zaplanowane |
+| 21 | Nowy wygląd: osiem postaci z pięcioma minami, odzywki w 9 językach | gotowe |
+| 22–23 | Nowy wygląd: stół i zeszyt, lobby jako stół (`PLAN.md` §14) | zaplanowane |
 
 ## Uruchomienie
 
@@ -48,7 +49,7 @@ npm start               # serwer Metro dla dev clienta
 | `npm run tournament` | kalibracja poziomów botów → `docs/BOTS.md`, `src/ai/calibration.ts` |
 | `npm run stats` | statystyki reguł z symulacji → `docs/STATS.md` |
 | `npm run screenshots` | zrzuty do sklepu 1080×1920 PL/EN (`tools/render-screenshots.js`, ekrany z `store/screenshots/src/`) |
-| `npm run art` | ikona, adaptive icon, splash, grafiki sklepu, ikony, sukno, bandy, portrety, karty (`tools/render-*.js`, Chromium przez Playwright) |
+| `npm run art` | ikona, adaptive icon, splash, grafiki sklepu, ikony, sukno, bandy, karty, postacie (`tools/render-*.js`, Chromium przez Playwright) |
 | `node build.js` | build: menu (APK / AAB / iOS przez Xcode lub EAS); `--aab`, `--install`, `--clean`, `--ios --team …`, `--ios --eas` |
 | `npx tsx tools/find-tutorial-seed.ts` | szuka ziarna samouczka (sprawdzane testem) |
 | `npm run sounds` | syntetyzuje dźwięki (`tools/render-sounds.py`, numpy) |
@@ -85,7 +86,8 @@ src/game/               logika gry bez Reacta
 src/table/              stół (makiety 4–8), działa na dowolnym TableGame
   TableScreen.tsx       bandy z drewna, sukno, rywale na łuku, talia, podpis „na żywo”,
                         moja ręka (wachlarz + wynik), Dobieram / Starczy / Pokaż wynik, menu ☰
-  OpponentSeat.tsx      portret, punkty, karty (rewersy / odkryte), status, BANK, rozdający
+  OpponentSeat.tsx      postać z miną, punkty, karty (rewersy / odkryte), status, BANK, rozdający
+  banter.ts, Bubble     miny i odzywki rywali (tylko z tego, co widać na stole), dymki
   Hand.tsx              wachlarz z animacją dobrania (lot + obrót)
   Effects.tsx           stempel „Fura!”, „Perskie oczko!” (promienie, asy, konfetti), konfetti
   RoundEnd.tsx          koniec rundy (ręce, kto punktuje, paski punktów), koniec partii (podium)
@@ -127,8 +129,9 @@ src/storage/kv.ts       KV (AsyncStorage / pamięć), readJSON z walidatorem (z�
                         updater: odczyt–zmiana–zapis po kolei; nieudany odczyt nigdy nie nadpisuje danych
 src/ui/                 paleta (akcent Miedź), Button3D, BottomSheet, Dialog (useConfirm), Header,
                         Portrait, CardFace/CardBack (cards.tsx + cardArt.ts), haptyka, czcionka, ikony
-tools/                  render-art.js (ikona, adaptive icon, splash), render-game-art.js (ikony, portrety),
-                        render-cards.js (figury, asy, kolory, rewersy → assets/cards)
+tools/                  render-art.js (ikona, adaptive icon, splash), render-game-art.js (ikony),
+                        render-cards.js (figury, asy, kolory, rewersy → assets/cards),
+                        render-people.js (postacie × miny → assets/people, WebP)
 ```
 
 - „Wstecz” na Androidzie: ekran → zakładka, z której go otwarto; zakładka
@@ -154,13 +157,29 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
   xs (zakryte karty rywali).
 - Rewersy Pro: oczka, gwiazdy haftem krzyżykowym, cerata w kratkę.
 
+## Postacie
+
+- Osiem postaci, każda z własną głową i pięcioma minami (spokój, myśli, punkt,
+  fura, zdziwienie); rysuje je `tools/render-people.js`, w dwóch rozmiarach.
+  Ty to oko (po furze zamknięte), a ludzie przy Wi‑Fi — kartka z inicjałem.
+- Odzywki: 7 na postać (nowa partia, dobranie, „Starczy”, fura, punkt, cudze
+  perskie oczko, czyjś punkt) w słownikach (`personas.*.says`): do 36 znaków,
+  bez rodzaju gramatycznego, bez słowa o kartach w ręce.
+- `src/table/banter.ts` dostaje tylko `Seen` — liczbę kart, statusy i zdarzenia
+  bez kart — więc mina ani dymek nie zdradzą ręki. Ukryta fura daje reakcję
+  dopiero po odsłonięciu; test porównuje rundę z ukrytą furą i bez niej.
+- Jeden dymek naraz (ok. 1,7 s), nie przy każdym ruchu; nie wydłuża gry.
+  „Pokaż wynik” pomija dymki. Na koniec rundy i partii ostatnie słowo ma ktoś
+  z punktem albo z gratulacjami. Ustawienie „Odzywki rywali” wyłącza dymki,
+  miny zostają. Czytnik ekranu czyta przebieg rundy, dymków nie.
+
 ## Stół
 
-- Rywale na łuku nad stołem (od mojej lewej), mniejsze portrety przy 6–7
-  rywalach; ich karty zakryte do odsłonięcia (ujawniona fura od razu).
+- Rywale na łuku nad stołem (od mojej lewej), mniejsze głowy przy 6–7
+  rywalach i na niskich ekranach; ich karty zakryte do odsłonięcia (ujawniona fura od razu).
 - Na koniec rundy ręce odsłaniają się po kolei, potem panel z wynikiem.
 - Stemple „Fura!” i „Perskie oczko!” są rysowane w kodzie (`src/table/Effects.tsx`,
-  tekst w czcionce nagłówków + `Animated`), więc skalują się bez bitmap; portrety, sukno,
+  tekst w czcionce nagłówków + `Animated`), więc skalują się bez bitmap; postacie, sukno,
   bandy, ikony i grafiki sklepu — z `tools/render-*.js`.
 - „Dobieram” i „Starczy” wyglądają tak samo, dopóki nic nie przemawia za
   jednym z nich (21, trener, samouczek).
@@ -229,7 +248,7 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
   (`oczko.settings.v2`, pole `lang`; wiersz „Język” pojawia się przy co
   najmniej dwóch językach). Zapasowy: angielski (gdy dostępny).
 - Liczba mnoga: `src/i18n/plural.ts` (pl, cs/sk, uk/ru/BCMS, en/de, hu).
-- Postacie: imiona i opisy w słowniku; portret po id postaci.
+- Postacie: imiona, opisy i odzywki w słowniku; rysunek po id postaci.
 - Wi‑Fi: protokół v2 — reakcje jako identyfikatory; każdy telefon pokazuje
   je w swoim języku.
 - `noLiterals.test.ts` — żadnych tekstów poza słownikami.

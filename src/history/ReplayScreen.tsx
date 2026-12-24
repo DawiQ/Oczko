@@ -12,6 +12,7 @@ import { Button3D } from "../ui/Button3D";
 import { DISPLAY } from "../ui/fonts";
 import { Header } from "../ui/Header";
 import { P } from "../ui/palette";
+import { roundFace } from "../table/banter";
 import { CardRow } from "../table/CardRow";
 import { Portrait } from "../ui/Portrait";
 import { analyze, summarize, type Grade } from "./analysis";
@@ -120,7 +121,7 @@ export function ReplayScreen({
             const special = v.special ? str.table.specials[v.special] : null;
             return (
               <View key={k} style={[s.seat, acting && s.seatActing]} accessible accessibilityLabel={special ? `${t.seatLabel(name, v)}, ${special}` : t.seatLabel(name, v)}>
-                <Portrait name={seat.name} persona={seat.kind === "bot" ? seat.persona : null} size={30} color={color} />
+                <Portrait name={seat.name} persona={seat.kind === "bot" ? seat.persona : null} me={k === record.me} size={40} color={color} face={round.result ? roundFace(round.result, k) : v.bust ? "bust" : "calm"} />
                 <View style={s.name}>
                   <Text style={s.nameText} numberOfLines={1}>
                     {name}

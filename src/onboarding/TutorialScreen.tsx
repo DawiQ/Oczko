@@ -54,6 +54,7 @@ export function TutorialScreen({
       coach={coachText(snap, str)}
       recommend={expected}
       endPanel={end}
+      banter={false}
     />
   );
 }

@@ -54,6 +54,7 @@ export function LanScreen({
   pace,
   pro,
   looks,
+  banter = true,
   onExit,
   deps = {},
 }: {
@@ -63,6 +64,8 @@ export function LanScreen({
   pro: boolean;
   /** An Oczko Pro host's looks, shown to the whole table. */
   looks?: LookChoice;
+  /** The rivals' remarks (the setting on this phone). */
+  banter?: boolean;
   onExit: () => void;
   deps?: LanDeps;
 }) {
@@ -184,8 +187,8 @@ export function LanScreen({
 
   if (!stats) return <View style={s.screen} />;
 
-  if (step.name === "host") return <HostFlow host={step.host} kv={kv} onLeave={() => void leave()} getIp={deps.getIp ?? defaultIp} />;
-  if (step.name === "guest") return <GuestFlow guest={step.guest} kv={kv} onLeave={() => void leave()} />;
+  if (step.name === "host") return <HostFlow host={step.host} kv={kv} banter={banter} onLeave={() => void leave()} getIp={deps.getIp ?? defaultIp} />;
+  if (step.name === "guest") return <GuestFlow guest={step.guest} kv={kv} banter={banter} onLeave={() => void leave()} />;
   if (step.name === "join") return <JoinScreen onBack={() => setStep({ name: "menu" })} onJoin={(t) => void join(t)} getIp={deps.getIp ?? defaultIp} error={error} />;
 
   return (
@@ -218,7 +221,7 @@ export function LanScreen({
 
 // ---- host ---------------------------------------------------------------------
 
-function HostFlow({ host, kv, onLeave, getIp }: { host: LanHost; kv: KV; onLeave: () => void; getIp: () => Promise<string | null> }) {
+function HostFlow({ host, kv, banter, onLeave, getIp }: { host: LanHost; kv: KV; banter: boolean; onLeave: () => void; getIp: () => Promise<string | null> }) {
   const str = useStrings();
   const view = useSyncExternalStore(
     (fn) => host.subscribe(fn),
@@ -261,6 +264,7 @@ function HostFlow({ host, kv, onLeave, getIp }: { host: LanHost; kv: KV; onLeave
       <LanTable
         game={host.controller}
         kv={kv}
+        banter={banter}
         lan={() => host.lan}
         subscribeLan={(fn) => host.subscribe(fn)}
         onExit={onLeave}
@@ -340,14 +344,14 @@ function SlotRow({ slot, index, host }: { slot: LobbySlot; index: number; host: 
     case "host":
       return (
         <View style={s.slot}>
-          <Portrait name={slot.name} size={32} color={P.accent} />
+          <Portrait name={slot.name} me size={40} color={P.accent} />
           <Text style={s.slotName}>{str.lan.slot.me(slot.name)}</Text>
         </View>
       );
     case "guest":
       return (
         <View style={s.slot}>
-          <Portrait name={slot.name} size={32} color="#8FD3FF" />
+          <Portrait name={slot.name} size={40} color="#8FD3FF" />
           <Text style={s.slotName}>{slot.name}</Text>
           <Text style={[s.small, { color: slot.online ? P.ok : P.muted }]}>{slot.online ? str.lan.slot.online : str.lan.slot.offline}</Text>
           <SmallBtn label={str.lan.slot.remove} onPress={() => host.remove(index)} a11y={str.lan.slot.removeA11y(slot.name)} />
@@ -357,7 +361,7 @@ function SlotRow({ slot, index, host }: { slot: LobbySlot; index: number; host: 
       const p = personaById(slot.persona)!;
       return (
         <View style={s.slot}>
-          <Portrait name={slot.name} persona={p.id} size={32} color={p.color} />
+          <Portrait name={slot.name} persona={p.id} size={40} color={p.color} />
           <Pressable style={{ flex: 1 }} onPress={() => host.setBot(index, nextBot(slot.persona))} accessibilityRole="button" accessibilityLabel={str.lan.slot.botA11y(slot.name, str.personas[p.id].label)}>
             <Text style={s.slotName}>{slot.name}</Text>
             <Text style={s.small}>{str.lan.slot.botSub(str.personas[p.id].label)}</Text>
@@ -470,14 +474,14 @@ function JoinScreen({ onBack, onJoin, getIp, error }: { onBack: () => void; onJo
 
 // ---- guest ------------------------------------------------------------------------
 
-function GuestFlow({ guest, kv, onLeave }: { guest: LanGuest; kv: KV; onLeave: () => void }) {
+function GuestFlow({ guest, kv, banter, onLeave }: { guest: LanGuest; kv: KV; banter: boolean; onLeave: () => void }) {
   const view = useSyncExternalStore(guest.subscribe, () => guest.state);
   const str = useStrings();
   useKeepAwake(); // a phone that sleeps drops the link
   if (view.phase === "playing" && guest.snapshot)
     return (
       <LookOverride choice={view.table?.looks ?? null}>
-        <LanTable game={guest.game} kv={kv} lan={() => guest.state.lan} subscribeLan={guest.subscribe} onExit={onLeave} onReact={(t) => guest.react(t)} guest offline={view.offline} />
+        <LanTable game={guest.game} kv={kv} banter={banter} lan={() => guest.state.lan} subscribeLan={guest.subscribe} onExit={onLeave} onReact={(t) => guest.react(t)} guest offline={view.offline} />
       </LookOverride>
     );
   const g = str.lan.guest;
@@ -498,7 +502,7 @@ function GuestFlow({ guest, kv, onLeave }: { guest: LanGuest; kv: KV; onLeave: (
           <View style={s.panel}>
             {view.slots.map((slot, i) => (
               <View key={i} style={s.slot}>
-                {slot.kind === "open" ? <View style={s.emptySeat} /> : <Portrait name={slot.name} persona={slot.kind === "bot" ? slot.persona : null} size={30} color={slot.kind === "bot" ? personaById(slot.persona)?.color ?? P.muted : P.accent} />}
+                {slot.kind === "open" ? <View style={s.emptySeat} /> : <Portrait name={slot.name} persona={slot.kind === "bot" ? slot.persona : null} me={i === view.you} size={40} color={slot.kind === "bot" ? personaById(slot.persona)?.color ?? P.muted : P.accent} />}
                 <Text style={[s.slotName, slot.kind === "open" && { color: P.muted }]}>
                   {slot.kind === "open" ? g.freeSeat : i === view.you ? str.lan.slot.me(slot.name) : slot.name}
                 </Text>
@@ -517,6 +521,7 @@ function GuestFlow({ guest, kv, onLeave }: { guest: LanGuest; kv: KV; onLeave: (
 function LanTable({
   game,
   kv,
+  banter,
   lan,
   subscribeLan,
   onExit,
@@ -529,6 +534,7 @@ function LanTable({
 }: {
   game: TableGame;
   kv: KV;
+  banter: boolean;
   lan: () => LanInfo | null;
   subscribeLan: (fn: () => void) => () => void;
   onExit: () => void;
@@ -586,7 +592,7 @@ function LanTable({
       </View>
     </View>
   );
-  return <TableScreen game={game} kv={kv} onExit={onExit} onNewGame={onExit} guest={guest} banner={banner} menuExtra={menuExtra} />;
+  return <TableScreen game={game} kv={kv} onExit={onExit} onNewGame={onExit} guest={guest} banner={banner} menuExtra={menuExtra} banter={banter} />;
 }
 
 const s = StyleSheet.create({

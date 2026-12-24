@@ -14,16 +14,3 @@ export const ART = {
   iconHistory: require("../../assets/game/icon-history.png"),
   iconChevron: require("../../assets/game/icon-chevron.png"),
 };
-
-/** Character portraits by (lower-case) name; "ty" is you. */
-export const PORTRAITS: Record<string, number> = {
-  zosia: require("../../assets/game/portrait-zosia.png"),
-  kuba: require("../../assets/game/portrait-kuba.png"),
-  witek: require("../../assets/game/portrait-witek.png"),
-  hela: require("../../assets/game/portrait-hela.png"),
-  ola: require("../../assets/game/portrait-ola.png"),
-  marek: require("../../assets/game/portrait-marek.png"),
-  profesor: require("../../assets/game/portrait-profesor.png"),
-  hrabia: require("../../assets/game/portrait-hrabia.png"),
-  ty: require("../../assets/game/portrait-you.png"),
-};
