@@ -81,6 +81,21 @@ async function renderApp(kv: KV = onboarded()): Promise<ReactTestRenderer> {
   return r;
 }
 
+/** From the lobby: a new game (over an unfinished one too). */
+async function deal(r: ReactTestRenderer) {
+  if (button(r, "Od nowa")) await press(r, "Od nowa");
+  await press(r, "Rozdaj karty");
+}
+
+/** Adds a chair for a character (its button in the sheet comes last). */
+async function seat(r: ReactTestRenderer, label: string) {
+  await press(r, "Dostaw krzesło");
+  const all = r.root.findAll((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === "function");
+  await act(async () => all[all.length - 1].props.onPress());
+  await settle();
+}
+const heads = (r: ReactTestRenderer) => new Set(r.root.findAll((n) => /^seat-\d$/.test(n.props.testID ?? "")).map((n) => n.props.testID)).size;
+
 /** Plays at the table until the match ends: stands at 15+, next round. */
 async function playToEnd(r: ReactTestRenderer) {
   for (let i = 0; i < 400; i++) {
@@ -119,21 +134,19 @@ describe("Oczko Pro limits (a free player)", () => {
       r = create(<App kv={kv} store={freeStore} ads={noAdsHere} pace={INSTANT} sleep={() => Promise.resolve()} decide={async (_s, v, rng) => threshold(17)(v, rng)} />);
     });
     await settle();
-    const seat7 = async (add: boolean) => {
-      await press(r, "Nowa gra");
-      if (add) for (let i = 0; i < 3; i++) await press(r, "Zosia przy stole: więcej");
-      expect(textOf(r)).toContain("Ty + 6 · max 7");
-      await press(r, "Graj");
-    };
-    await seat7(true);
+    for (let i = 0; i < 3; i++) await seat(r, "Zosia. Początki");
+    expect(heads(r)).toBe(6);
+    await deal(r);
     expect(textOf(r)).toContain("Runda 1");
     await press(r, "Menu");
     await press(r, "Wyjdź do lobby");
     await settle();
-    await seat7(false); // the choices are remembered
+    await press(r, "Od nowa");
+    expect(heads(r)).toBe(6); // the choices are remembered
+    await press(r, "Rozdaj karty");
     // Today's free big table is used: the limit sheet, no game started.
     expect(textOf(r)).toContain("Stół dla 7–8 osób");
-    expect(textOf(r)).toContain("Rywale");
+    expect(heads(r)).toBe(6);
     act(() => r.unmount());
   });
 
@@ -145,16 +158,15 @@ describe("Oczko Pro limits (a free player)", () => {
     });
     await settle();
     // A saved game of 4.
-    await press(r, "Nowa gra");
-    await press(r, "Graj");
+    await deal(r);
     await press(r, "Menu");
     await press(r, "Wyjdź do lobby");
     await settle();
     expect(await loadSavedGame(kv)).not.toBeNull();
     // A table of 7 over it: cancel the confirm (its backdrop).
-    await press(r, "Nowa gra");
-    for (let i = 0; i < 3; i++) await press(r, "Zosia przy stole: więcej");
-    await press(r, "Graj");
+    await press(r, "Od nowa");
+    for (let i = 0; i < 3; i++) await seat(r, "Zosia. Początki");
+    await press(r, "Rozdaj karty");
     expect(textOf(r)).toContain("Masz niedokończoną partię");
     const closes = r.root.findAll((n) => n.props.accessibilityLabel === "Zamknij" && typeof n.props.onPress === "function");
     await act(async () => closes[closes.length - 1].props.onPress());
@@ -162,7 +174,7 @@ describe("Oczko Pro limits (a free player)", () => {
     const used = async () => JSON.parse((await kv.get("oczko.premium.v1")) ?? "{}").bigTablesUsed ?? 0;
     expect(await used()).toBe(0);
     // Confirmed: now it is spent.
-    await press(r, "Graj");
+    await press(r, "Rozdaj karty");
     const ok = r.root.findAll((n) => typeof n.props.onPress === "function" && textOf({ root: n } as ReactTestRenderer) === "Zacznij nową");
     await act(async () => ok[ok.length - 1].props.onPress());
     await settle();
@@ -182,8 +194,7 @@ describe("Oczko Pro limits (a free player)", () => {
       r = create(<App kv={kv} store={freeStore} ads={noAdsHere} pace={INSTANT} sleep={() => Promise.resolve()} decide={async (_s, v, rng) => threshold(17)(v, rng)} />);
     });
     await settle();
-    await press(r, "Nowa gra");
-    await press(r, "Graj");
+    await deal(r);
     let locked = false;
     for (let i = 0; i < 300 && !locked; i++) {
       if (button(r, "Rozumiem")) await press(r, "Rozumiem");
@@ -211,10 +222,10 @@ describe("App", () => {
   it("starts in the lobby with the tab bar", async () => {
     const r = await renderApp();
     const t = textOf(r);
-    for (const x of ["Oczko", "Nowa gra", "Ze znajomymi", "Trening", "Jak grasz u siebie", "Graj", "Profil", "Zasady"]) expect(t).toContain(x);
-    expect(t).not.toContain("Wznów partię");
+    for (const x of ["Dziś gramy", "Rozdaj karty", "Ola", "Hela", "Marek", "Ze znajomymi", "Trening", "Jak grasz u siebie", "Stół", "Profil", "Zasady"]) expect(t).toContain(x);
+    expect(t).not.toContain("Niedokończona partia");
     const selected = r.root.findAll((n) => n.props.accessibilityRole === "tab" && n.props.accessibilityState?.selected);
-    expect(selected[0]?.props.accessibilityLabel).toBe("Graj");
+    expect(selected[0]?.props.accessibilityLabel).toBe("Stół");
   });
 
   it("opens a screen from the lobby and comes back with the back button", async () => {
@@ -225,15 +236,15 @@ describe("App", () => {
     expect(textOf(r)).toContain("Ze znajomymi");
   });
 
-  it("switches tabs; Android back goes to the screen's tab, then to Graj, then leaves", async () => {
+  it("switches tabs; Android back goes to the screen's tab, then to the lobby, then leaves", async () => {
     const r = await renderApp();
     await press(r, "Zasady");
-    expect(textOf(r)).not.toContain("Nowa gra");
-    await press(r, "Graj");
+    expect(textOf(r)).not.toContain("Dziś gramy");
+    await press(r, "Stół");
     await press(r, "Ze znajomymi przez Wi‑Fi");
     await act(async () => void pressBack());
     await settle();
-    expect(textOf(r)).toContain("Nowa gra");
+    expect(textOf(r)).toContain("Dziś gramy");
     await press(r, "Profil");
     let handled = false;
     await act(async () => {
@@ -251,10 +262,8 @@ describe("App", () => {
     const r = await renderApp(kv);
     expect(textOf(r)).toContain("Jak grasz u siebie?");
     await press(r, "Gotowe");
-    expect(textOf(r)).toContain("Nowa gra");
-    await press(r, "Nowa gra");
-    expect(textOf(r)).toContain("Rywale");
-    await press(r, "Graj");
+    expect(textOf(r)).toContain("Dziś gramy");
+    await deal(r);
     expect(textOf(r)).toContain("Runda 1");
     await playToEnd(r);
     expect(textOf(r)).toMatch(/Partia dla Ciebie!|Partię wygrywa/);
@@ -263,10 +272,10 @@ describe("App", () => {
     expect(stats.rounds).toBeGreaterThan(0);
     expect(await loadSavedGame(kv)).toBeNull();
     await press(r, "Do lobby");
-    expect(textOf(r)).toContain("Nowa gra");
-    expect(textOf(r)).not.toContain("Wznów partię");
+    expect(textOf(r)).toContain("Dziś gramy");
+    expect(textOf(r)).not.toContain("Niedokończona partia");
     // The match is in the history, with its replay.
-    await press(r, "Historia. Rozegrane partie i powtórki");
+    await press(r, "Historia");
     const row = r.root.findAll((n) => typeof n.props.accessibilityLabel === "string" && /^(Partia dla Ciebie|Wygrywa)/.test(n.props.accessibilityLabel) && typeof n.props.onPress === "function")[0];
     expect(row).toBeDefined();
     await act(async () => row.props.onPress());
@@ -276,14 +285,13 @@ describe("App", () => {
     await act(async () => void pressBack());
     await settle();
     // A new game, left in the middle and resumed.
-    await press(r, "Nowa gra");
-    await press(r, "Graj");
+    await deal(r);
     if (button(r, "Rozumiem")) await press(r, "Rozumiem");
     await press(r, "Menu");
     await press(r, "Wyjdź do lobby");
     await settle();
-    expect(textOf(r)).toContain("Wznów partię");
-    await press(r, "Wznów");
+    expect(textOf(r)).toContain("Niedokończona partia");
+    await press(r, "Gramy dalej");
     expect(textOf(r)).toContain("Runda");
     // The onboarding does not come back.
     const again = await renderApp(kv);
@@ -303,14 +311,13 @@ describe("App", () => {
     }
     expect(textOf(r)).toContain("Tak się gra w Oczko!");
     await press(r, "Zagraj partię");
-    expect(textOf(r)).toContain("Rywale");
+    expect(textOf(r)).toContain("Dziś gramy");
   });
 
   it("the rules from the table's menu, then back to the same game", async () => {
     const kv = onboarded();
     const r = await renderApp(kv);
-    await press(r, "Nowa gra");
-    await press(r, "Graj");
+    await deal(r);
     if (button(r, "Rozumiem")) await press(r, "Rozumiem");
     const before = JSON.parse((await kv.get("oczko.save.v1"))!).match.round.hands;
     await press(r, "Menu");
@@ -325,8 +332,7 @@ describe("App", () => {
   it("a game left through the rules and the tutorial is not replaced without asking", async () => {
     const kv = onboarded();
     const r = await renderApp(kv);
-    await press(r, "Nowa gra");
-    await press(r, "Graj");
+    await deal(r);
     if (button(r, "Rozumiem")) await press(r, "Rozumiem");
     const seed = async () => (await loadSavedGame(kv))?.setup.seed;
     const mine = await seed();
@@ -339,7 +345,7 @@ describe("App", () => {
       else await settle();
     }
     await press(r, "Zagraj partię");
-    await press(r, "Graj");
+    await press(r, "Rozdaj karty");
     expect(textOf(r)).toContain("Masz niedokończoną partię");
     expect(await seed()).toBe(mine);
   });
@@ -347,31 +353,30 @@ describe("App", () => {
   it("a finished game (also a resumed one) does not count as unfinished; its badges are shown once", async () => {
     const kv = onboarded();
     const r = await renderApp(kv);
-    await press(r, "Nowa gra");
-    await press(r, "Graj");
+    await deal(r);
     if (button(r, "Rozumiem")) await press(r, "Rozumiem");
     await press(r, "Menu");
     await press(r, "Wyjdź do lobby");
     await settle();
-    await press(r, "Wznów");
+    await press(r, "Gramy dalej");
     await playToEnd(r);
     const badges = () => textOf(r).match(/Nowa odznaka: [^|]+/g) ?? [];
     const first = badges();
     await press(r, "Rewanż");
     await playToEnd(r);
     for (const b of first) expect(badges()).not.toContain(b);
-    await press(r, "Nowa gra");
-    await press(r, "Graj");
+    await press(r, "Do lobby");
+    expect(textOf(r)).not.toContain("Niedokończona partia");
+    await deal(r);
     expect(textOf(r)).not.toContain("Masz niedokończoną partię");
     expect(textOf(r)).toContain("Runda 1");
   });
 
   it("the mode of the house rules is the mode of the next new game", async () => {
     const r = await renderApp();
-    await press(r, "Jak grasz u siebie. Rodzinne · W 2, D 3, K 4 · 52 karty\nPerskie oczko · As za 11");
+    await press(r, "Jak grasz u siebie. W 2, D 3, K 4 · 52 karty · Perskie oczko · As za 11");
     await press(r, "Z bankierem, każdy gra z bankiem");
     await press(r, "Zapisz");
-    await press(r, "Nowa gra");
     const on = r.root.findAll((n) => n.props.accessibilityRole === "radio" && n.props.accessibilityState?.checked).map((n) => n.props.accessibilityLabel);
     expect(on).toContain("Z bankierem");
     expect(on).not.toContain("Rodzinne");
@@ -385,22 +390,55 @@ describe("App", () => {
     await press(r, "Jak grasz u siebie");
     await press(r, "Z bankierem, każdy gra z bankiem");
     await press(r, "Zapisz");
-    expect(textOf(r)).toContain("Z bankierem · W 2, D 3, K 4");
+    expect(textOf(r)).toContain("W 2, D 3, K 4 · 52 karty");
     expect(JSON.parse((await kv.get("oczko.rules.v1"))!).mode).toBe("bank");
   });
 
   it("leaves a game and resumes it from the lobby", async () => {
     const kv = onboarded();
     const r = await renderApp(kv);
-    await press(r, "Nowa gra");
-    await press(r, "Graj");
+    await deal(r);
     if (button(r, "Rozumiem")) await press(r, "Rozumiem");
     await press(r, "Menu");
     await press(r, "Wyjdź do lobby");
     await settle();
-    expect(textOf(r)).toContain("Wznów partię");
-    await press(r, "Wznów");
+    expect(textOf(r)).toContain("Niedokończona partia");
+    await press(r, "Gramy dalej");
     expect(textOf(r)).toContain("Runda");
     expect(button(r, "Menu")).toBeDefined();
+  });
+
+  it("another game over an unfinished one: Android back returns to it first", async () => {
+    const kv = onboarded();
+    const r = await renderApp(kv);
+    await deal(r);
+    if (button(r, "Rozumiem")) await press(r, "Rozumiem");
+    await press(r, "Menu");
+    await press(r, "Wyjdź do lobby");
+    await press(r, "Od nowa");
+    expect(textOf(r)).toContain("Dziś gramy");
+    let handled = false;
+    await act(async () => {
+      handled = pressBack();
+    });
+    await settle();
+    expect(handled).toBe(true);
+    expect(textOf(r)).toContain("Niedokończona partia");
+    expect(await loadSavedGame(kv)).not.toBeNull();
+    await act(async () => {
+      handled = pressBack();
+    });
+    expect(handled).toBe(false);
+  });
+
+  it("training is switched on at the table: the trainer plays along, nothing is counted", async () => {
+    const kv = onboarded();
+    const r = await renderApp(kv);
+    expect(textOf(r)).toContain("Do ilu punktów");
+    await press(r, "Trening");
+    expect(textOf(r)).not.toContain("Do ilu punktów");
+    await deal(r);
+    expect((await loadSavedGame(kv))?.setup.mode).toBe("training");
+    expect(textOf(r)).toContain("trening");
   });
 });

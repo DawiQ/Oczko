@@ -73,7 +73,7 @@ const button = (r: ReactTestRenderer, label: string) =>
 
 async function render(snap: GameSnapshot, extra: Partial<React.ComponentProps<typeof TableScreen>> = {}) {
   const game = fake(snap);
-  const props = { onExit: jest.fn(), onNewGame: jest.fn(), onRules: jest.fn(), onGiveUp: jest.fn(), ...extra };
+  const props = { onExit: jest.fn(), onRules: jest.fn(), onGiveUp: jest.fn(), ...extra };
   let r!: ReactTestRenderer;
   await act(async () => {
     r = create(
@@ -140,7 +140,7 @@ describe("TableScreen", () => {
       await act(async () => {
         r = create(
           <DialogProvider>
-            <TableScreen game={game} kv={memoryKV()} onExit={jest.fn()} onNewGame={jest.fn()} banter={banter} />
+            <TableScreen game={game} kv={memoryKV()} onExit={jest.fn()} banter={banter} />
           </DialogProvider>
         );
       });
@@ -193,17 +193,15 @@ describe("TableScreen", () => {
     expect(game.nextRound).toHaveBeenCalled();
   });
 
-  it("the match's end: podium, rematch, new game, lobby", async () => {
+  it("the match's end: podium, rematch, lobby", async () => {
     const snap = family[family.length - 1];
     expect(snap.phase).toBe("matchEnd");
     const { r, game, props } = await render(snap);
     expect(textOf(r)).toMatch(/Partia dla Ciebie!|Partię wygrywa/);
     expect(textOf(r)).toContain("1. miejsce");
     await act(async () => button(r, "Rewanż").props.onPress());
-    await act(async () => button(r, "Nowa gra").props.onPress());
     await act(async () => button(r, "Do lobby").props.onPress());
     expect(game.rematch).toHaveBeenCalled();
-    expect(props.onNewGame).toHaveBeenCalled();
     expect(props.onExit).toHaveBeenCalled();
   });
 
@@ -235,7 +233,7 @@ describe("TableScreen", () => {
     await act(async () => {
       r = create(
         <DialogProvider>
-          <TableScreen game={game} kv={kv} onExit={jest.fn()} onNewGame={jest.fn()} onRules={jest.fn()} />
+          <TableScreen game={game} kv={kv} onExit={jest.fn()} onRules={jest.fn()} />
         </DialogProvider>
       );
     });
@@ -258,7 +256,7 @@ describe("\"Perskie oczko!\" on the table", () => {
       await act(async () => {
         r = create(
           <DialogProvider>
-            <TableScreen game={game} kv={memoryKV()} onExit={jest.fn()} onNewGame={jest.fn()} />
+            <TableScreen game={game} kv={memoryKV()} onExit={jest.fn()} />
           </DialogProvider>
         );
       });
@@ -314,7 +312,7 @@ describe("the two moves", () => {
     await act(async () => {
       r = create(
         <DialogProvider>
-          <TableScreen game={fake(snap)} kv={memoryKV()} onExit={jest.fn()} onNewGame={jest.fn()} trainer={trainer} />
+          <TableScreen game={fake(snap)} kv={memoryKV()} onExit={jest.fn()} trainer={trainer} />
         </DialogProvider>
       );
     });

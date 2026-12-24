@@ -337,7 +337,7 @@ Słowniki i opisy sklepu sprawdzane są też listami pozostałych języków
 | 2 | Kuba (Łatwy) | staje przy 14 |
 | 3 | Witek (Ryzykant) | staje przy 20 |
 | 4 | Hela (Ostrożna) | staje przy 16 |
-| 5 | Ola (Średni) | staje przy 17 |
+| 5 | Ola (Średnia) | staje przy 17 |
 | 6 | Marek (Trudny) | staje przy 17, patrzy na stół |
 | 7 | Profesor (Ekspert) | ewaluator, 40 próbek |
 | 8 | Hrabia (Mistrz) | ewaluator, 1500 próbek |

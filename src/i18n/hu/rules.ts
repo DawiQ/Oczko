@@ -122,7 +122,7 @@ export const rules: typeof pl.rules = {
     houseVariants: "Házi változatok",
     houseVariantsTexts: [
       "A figurák értéke (B, D, K), 52, 36, 32 vagy 24 lapos pakli, az ász 11-et ér, vagy tetszés szerint 1-et vagy 11-et, két ász igen vagy nem, egy vagy két kezdő lap, lapkorlát a kézben, a döntetlen és a bank szabályai.",
-      "Mindezt beállíthatod a „Házi szabályaid” menüben — és minden új játéknál.",
+      "Mindezt beállíthatod a „Házi szabályaid” menüben, a játékmódot és a parti hosszát az asztalnál is.",
     ],
     examples: {
       persian: { title: "Két ász", text: "Mindent üt." },

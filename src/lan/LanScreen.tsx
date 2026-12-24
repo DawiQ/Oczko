@@ -598,7 +598,7 @@ function LanTable({
       </View>
     </View>
   );
-  return <TableScreen game={game} kv={kv} onExit={onExit} onNewGame={onExit} guest={guest} banner={banner} menuExtra={menuExtra} banter={banter} />;
+  return <TableScreen game={game} kv={kv} onExit={onExit} guest={guest} banner={banner} menuExtra={menuExtra} banter={banter} />;
 }
 
 const s = StyleSheet.create({

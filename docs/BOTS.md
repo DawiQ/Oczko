@@ -16,7 +16,7 @@ rozdania dla każdej postaci — porównanie parami).
 | 2 | Kuba (Łatwy) | staje przy 14 | 20.4% | 40.7% | 30.5% | 15.3 |
 | 3 | Witek (Ryzykant) | staje przy 20 | 30.1% | 39.7% | 34.9% | 9.6 |
 | 4 | Hela (Ostrożna) | staje przy 16 | 27.9% | 46.2% | 37.0% | 4.9 |
-| 5 | Ola (Średni) | staje przy 17 | 31.2% | 48.7% | 39.9% | 14.0 |
+| 5 | Ola (Średnia) | staje przy 17 | 31.2% | 48.7% | 39.9% | 14.0 |
 | 6 | Marek (Trudny) | staje przy 17, patrzy na stół | 33.5% | 48.7% | 41.1% | 9.8 |
 | 7 | Profesor (Ekspert) | ewaluator, 40 próbek | 35.4% | 49.4% | 42.4% | 5.1 |
 | 8 | Hrabia (Mistrz) | ewaluator, 1500 próbek | 35.8% | 50.2% | 43.0% | 3.0 |

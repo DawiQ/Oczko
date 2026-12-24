@@ -3,28 +3,32 @@ import type { Tab } from "../../home/TabBar";
 
 export const home = {
   logoA11y: "Oczko — gra w karty do 21",
-  title: "Oczko",
-  subtitle: "gra w karty do 21",
   settings: "Ustawienia",
-  newGame: "Nowa gra",
   friends: "Ze znajomymi",
   friendsA11y: "Ze znajomymi przez Wi‑Fi",
   training: "Trening",
   houseRules: "Jak grasz u siebie",
   change: "Zmień",
   history: "Historia",
-  historySub: "Rozegrane partie i powtórki",
-  /** House rules in two short lines (until the rules come from the onboarding). */
-  defaultRulesSummary: ["Rodzinne · W 2, D 3, K 4 · 52 karty", "Perskie oczko · As za 11"],
-  /** A row for screen readers: "Historia. Rozegrane partie…" */
+  /** A row for screen readers: "Ola. Średnia" */
   rowA11y: (title: string, subtitle: string) => `${title}. ${subtitle}`,
+  /** The page of the notebook on the table: what is played. */
+  today: "Dziś gramy",
+  deal: "Rozdaj karty",
+  seats: {
+    who: "Kto siada?",
+    add: "Dostaw krzesło",
+    remove: "Odsuń krzesło",
+  },
   resume: {
-    title: "Wznów partię",
-    button: "Wznów",
+    title: "Niedokończona partia",
+    button: "Gramy dalej",
+    /** Leaves it lying and sets up another one. */
+    fresh: "Od nowa",
     scores: (list: { name: string; score: number }[]) => `Punkty: ${list.map((x) => `${x.name} ${x.score}`).join(", ")}`,
   },
   tabs: {
-    play: "Graj",
+    play: "Stół",
     profile: "Profil",
     rules: "Zasady",
   } as Record<Tab, string>,

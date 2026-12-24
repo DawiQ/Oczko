@@ -80,12 +80,11 @@ describe.each(LANGS.filter((l) => l !== "pl").map((l) => [l]))("the app in %s", 
   afterAll(() => act(() => r.unmount()));
 
   it("shows the lobby in the language", () => {
-    expect(shown(r)).toContain(str.home.newGame);
+    for (const t of [str.home.today, str.home.deal, str.home.friends, str.personas.ola.name]) expect(shown(r)).toContain(t);
   });
 
   it("plays a whole match", async () => {
-    await press(str.home.newGame);
-    await press(str.newgame.play);
+    await press(str.home.deal);
     for (let i = 0; i < 400 && !button(r, str.table.matchEnd.rematch); i++) {
       if (button(r, str.table.hintOkLabel)) await press(str.table.hintOkLabel);
       else if (button(r, str.table.roundEnd.next)) await press(str.table.roundEnd.next);
@@ -234,12 +233,12 @@ describe("changing the language", () => {
       await act(async () => b.props.onPress());
       await settle();
     };
-    expect(shown(r)).toContain(pl.home.newGame);
+    expect(shown(r)).toContain(pl.home.deal);
     await press(pl.home.settings);
     await press(pl.home.settingsSheet.language);
     await press("Deutsch");
-    expect(shown(r)).toContain(de.home.newGame);
-    expect(shown(r)).not.toContain(pl.home.newGame);
+    expect(shown(r)).toContain(de.home.deal);
+    expect(shown(r)).not.toContain(pl.home.deal);
     expect(JSON.parse((await kv.get(SETTINGS_KEY))!).lang).toBe("de");
     act(() => r.unmount());
   });
@@ -251,7 +250,7 @@ describe("changing the language", () => {
       r = create(<App kv={memoryKV({ [ONBOARDING_KEY]: JSON.stringify({ v: 1, done: true }) })} pace={INSTANT} sleep={() => Promise.resolve()} />);
     });
     await settle();
-    expect(shown(r)).toContain(de.home.newGame);
+    expect(shown(r)).toContain(de.home.deal);
     act(() => r.unmount());
     spy.mockRestore();
   });

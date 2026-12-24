@@ -5,14 +5,13 @@ import { toPoints } from "./common";
 
 export const app: typeof pl.app = {
   resume: {
-    title: (round: number) => `Раунд ${round}`,
     family: "Семейная игра",
     bank: "С банкиром",
     training: "тренировка",
     single: "один раунд",
     target: (points: number) => toPoints(points),
     /** "Семейная игра · до 10 баллов · Ты, Оля, Марк" */
-    line: (mode: string, kind: string, names: string[]) => `${mode} · ${kind} · ${names.join(", ")}`,
+    line: (mode: string, kind: string, round: number) => `${mode} · ${kind} · раунд ${round}`,
   },
   replaceSaved: {
     title: "У тебя есть незаконченная партия",

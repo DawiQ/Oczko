@@ -164,7 +164,6 @@ export const table: typeof pl.table = {
     badge: (name: string) => `Новий значок: ${name}`,
     rematch: "Реванш",
     rematchHint: "Ті самі суперники, нові карти",
-    newGame: "Нова гра",
     lobby: "У лобі",
   },
   effects: {

@@ -25,6 +25,11 @@ export const HEM = { width: 432, height: 40 };
 export const ART = {
   lamp: require("../../assets/game/lamp.webp"),
   wood: require("../../assets/game/wood.webp"),
+  /** The lobby: the name (262 × 84), an empty chair (120 × 136), a phone and a slate (90 × 70). */
+  logo: require("../../assets/game/logo.webp"),
+  chair: require("../../assets/game/chair.webp"),
+  phone: require("../../assets/game/phone.webp"),
+  slate: require("../../assets/game/slate.webp"),
   // White, for tintColor:
   ring: require("../../assets/game/ring.png"),
   iconMenu: require("../../assets/game/icon-menu.png"),

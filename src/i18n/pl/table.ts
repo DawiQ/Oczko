@@ -163,7 +163,6 @@ export const table = {
     badge: (name: string) => `Nowa odznaka: ${name}`,
     rematch: "Rewanż",
     rematchHint: "Ci sami rywale, nowe karty",
-    newGame: "Nowa gra",
     lobby: "Do lobby",
   },
   effects: {

@@ -7,14 +7,12 @@ const toPoints = (n: number) => `do ${n} ${n === 1 ? "bodu" : "bodov"}`;
 
 export const app: typeof pl.app = {
   resume: {
-    title: (round: number) => `Kolo ${round}`,
     family: "Rodinná hra",
     bank: "S bankárom",
     training: "tréning",
     single: "jedno kolo",
     target: (points: number) => toPoints(points),
-    /** "Rodinná hra · do 10 bodov · Ty, Olinka, Marek" */
-    line: (mode: string, kind: string, names: string[]) => `${mode} · ${kind} · ${names.join(", ")}`,
+    line: (mode: string, kind: string, round: number) => `${mode} · ${kind} · kolo ${round}`,
   },
   replaceSaved: {
     title: "Máš nedohranú partiu",

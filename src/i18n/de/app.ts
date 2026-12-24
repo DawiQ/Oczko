@@ -5,14 +5,12 @@ import { common } from "./common";
 
 export const app: typeof pl.app = {
   resume: {
-    title: (round: number) => `Runde ${round}`,
     family: "Familienspiel",
     bank: "Mit Bankhalter",
     training: "Training",
     single: "eine Runde",
     target: (points: number) => `bis ${common.points(points)}`,
-    /** "Familienspiel · bis 10 Punkte · Du, Ella, Markus" */
-    line: (mode: string, kind: string, names: string[]) => `${mode} · ${kind} · ${names.join(", ")}`,
+    line: (mode: string, kind: string, round: number) => `${mode} · ${kind} · Runde ${round}`,
   },
   replaceSaved: {
     title: "Du hast eine offene Partie",

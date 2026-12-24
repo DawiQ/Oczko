@@ -153,7 +153,6 @@ export function RoundEndPanel({
 export function MatchEndPanel({
   snap,
   onRematch,
-  onNewGame,
   onExit,
   onReplay,
   reduceMotion,
@@ -166,7 +165,6 @@ export function MatchEndPanel({
   newBadges?: { name: string; desc: string }[];
   /** Absent at a Wi‑Fi guest's table (the host decides). */
   onRematch?: () => void;
-  onNewGame?: () => void;
   onExit: () => void;
   onReplay?: () => void;
   reduceMotion: boolean;
@@ -228,10 +226,7 @@ export function MatchEndPanel({
       <View style={{ gap: 10, width: "100%", paddingTop: 10 }}>
         {snap.canReplay && onReplay && <Button3D label={str.table.roundEnd.replay} tone="plain" height={46} onPress={onReplay} />}
         {onRematch && <Button3D label={t.rematch} big onPress={onRematch} testID="rematch" accessibilityHint={t.rematchHint} />}
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          {onNewGame && <Button3D label={t.newGame} tone="plain" height={46} onPress={onNewGame} style={{ flex: 1 }} />}
-          <Button3D label={t.lobby} tone="plain" height={46} onPress={onExit} style={{ flex: 1 }} />
-        </View>
+        <Button3D label={t.lobby} tone="plain" height={50} onPress={onExit} />
       </View>
     </View>
   );

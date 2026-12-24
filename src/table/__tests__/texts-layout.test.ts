@@ -136,7 +136,7 @@ describe("layout", () => {
     for (let n = 1; n <= 7; n++) {
       const l = tableLayout(n, w, h, { top, bottom });
       for (let i = 0; i < n; i++) {
-        const b = bubbleSpot(i, l);
+        const b = bubbleSpot(i, l.seats, w);
         const seat = l.seats[i];
         expect(b.width).toBeGreaterThanOrEqual(200);
         expect(b.left).toBeGreaterThanOrEqual(8);

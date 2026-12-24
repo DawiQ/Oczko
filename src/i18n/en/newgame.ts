@@ -1,25 +1,13 @@
-// English: texts of the "newgame" area — "New game" / "Practice" and the
-// house-rules editor ("Your house rules").
+// English: a new game's mode and length (chosen at the lobby's table) and the
+// house rules' screen.
 import type { pl } from "../pl";
 
 export const newgame: typeof pl.newgame = {
-  title: "New game",
-  training: "Practice",
   trainingSub: "With coach hints",
   modeA11y: "Game mode",
-  rivals: "Opponents",
-  /** "You + 3 · max 5" */
-  rivalsCount: (total: number, limit: number) => `You + ${total} · max ${limit}`,
-  /** A character's counter. */
-  atTable: (name: string) => `${name} at the table`,
   tooMany: (limit: number) => `Too many opponents for this deck — ${limit} at most.`,
   length: "Play to",
   lengthA11y: "Match length",
-  rules: "Rules",
-  rulesA11y: (summary: string) => `Rules: ${summary}. Change`,
-  change: "Change",
-  play: "Play",
-  sheetTitle: "Rules for this game",
 
   houseRules: {
     title: "Your house rules",

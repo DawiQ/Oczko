@@ -86,7 +86,6 @@ export function TableScreen({
   game,
   kv,
   onExit,
-  onNewGame,
   onRules,
   onGiveUp,
   trainer,
@@ -104,7 +103,6 @@ export function TableScreen({
   kv: KV;
   /** Back to the lobby (the game stays saved). */
   onExit: () => void;
-  onNewGame: () => void;
   /** The rules on their own screen; absent (Wi‑Fi, the tutorial): over the table. */
   onRules?: () => void;
   /** The match is given up (the save is removed); then `onExit`. */
@@ -213,7 +211,7 @@ export function TableScreen({
   const said = talk.said;
   // (A guest back over Wi‑Fi may take the seat over from a bot in mid-sentence.)
   const speaker = said ? snap.seats[said.seat]?.persona : null;
-  const bubble = said && speaker ? bubbleSpot(opp.indexOf(said.seat), l) : null;
+  const bubble = said && speaker ? bubbleSpot(opp.indexOf(said.seat), l.seats, l.w) : null;
   const myTurn = snap.phase === "myTurn";
   const canHit = myTurn && snap.view.legal.includes("hit") && (!allowed || allowed.includes("hit"));
   const canStand = myTurn && snap.view.legal.includes("stand") && (!allowed || allowed.includes("stand"));
@@ -393,7 +391,6 @@ export function TableScreen({
             quote={quote}
             newBadges={newBadges}
             onRematch={guest ? undefined : () => game.rematch()}
-            onNewGame={guest ? undefined : onNewGame}
             onExit={onExit}
             onReplay={() => game.replayRound()}
             reduceMotion={reduceMotion}

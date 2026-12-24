@@ -64,7 +64,7 @@ export const personas: Record<PersonaId, PersonaText> = {
     },
   },
   ola: {
-    name: "Ola", withName: "Olą", label: "Średni", blurb: "Gra rozsądnie, staje przy 17",
+    name: "Ola", withName: "Olą", label: "Średnia", blurb: "Gra rozsądnie, staje przy 17",
     says: {
       hello: "Tylko jedna partia. Naprawdę.",
       hit: "Biorę.",

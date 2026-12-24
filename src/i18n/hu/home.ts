@@ -4,28 +4,32 @@ import type { pl } from "../pl";
 
 export const home: typeof pl.home = {
   logoA11y: "Oczko — a lengyel huszonegy",
-  title: "Oczko",
-  subtitle: "a lengyel huszonegy",
   settings: "Beállítások",
-  newGame: "Új játék",
   friends: "Barátokkal",
   friendsA11y: "Barátokkal, Wi‑Fi-n",
   training: "Gyakorlás",
   houseRules: "Házi szabályaid",
   change: "Módosítás",
   history: "Előzmények",
-  historySub: "Lejátszott partik és visszajátszások",
-  /** House rules in two short lines (until the rules come from the onboarding). */
-  defaultRulesSummary: ["Családi játék · A 2, F 3, K 4 · 52 kártya", "Két ász · Ász = 11"],
-  /** A row for screen readers: "Előzmények. Lejátszott partik…" */
+  /** A row for screen readers: a name and what a tap does */
   rowA11y: (title: string, subtitle: string) => `${title}. ${subtitle}`,
+  /** The page of the notebook on the table: what is played. */
+  today: "Ma ezt játsszuk",
+  deal: "Osztás",
+  seats: {
+    who: "Ki ül ide?",
+    add: "Még egy szék",
+    remove: "Szék elvétele",
+  },
   resume: {
-    title: "Parti folytatása",
-    button: "Folytatás",
+    title: "Félbehagyott parti",
+    button: "Folytatjuk",
+    /** Leaves it lying and sets up another one. */
+    fresh: "Elölről",
     scores: (list: { name: string; score: number }[]) => `Pontok: ${list.map((x) => `${x.name} ${x.score}`).join(", ")}`,
   },
   tabs: {
-    play: "Játék",
+    play: "Asztal",
     profile: "Profil",
     rules: "Szabályok",
   } as Record<Tab, string>,

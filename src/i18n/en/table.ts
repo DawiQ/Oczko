@@ -172,7 +172,6 @@ export const table: typeof pl.table = {
     badge: (name: string) => `New badge: ${name}`,
     rematch: "Rematch",
     rematchHint: "Same opponents, new cards",
-    newGame: "New game",
     lobby: "To the lobby",
   },
   effects: {

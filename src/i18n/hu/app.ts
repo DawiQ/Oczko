@@ -5,7 +5,6 @@ import { common } from "./common";
 
 export const app: typeof pl.app = {
   resume: {
-    title: (round: number) => `${round}. kör`,
     family: "Családi játék",
     bank: "Bankárral",
     training: "gyakorlás",
@@ -13,7 +12,7 @@ export const app: typeof pl.app = {
     /** "10 pontig" */
     target: (points: number) => `${common.points(points)}ig`,
     /** "Családi játék · 10 pontig · Te, Olga, Márk" */
-    line: (mode: string, kind: string, names: string[]) => `${mode} · ${kind} · ${names.join(", ")}`,
+    line: (mode: string, kind: string, round: number) => `${mode} · ${kind} · ${round}. kör`,
   },
   replaceSaved: {
     title: "Van egy befejezetlen partid",

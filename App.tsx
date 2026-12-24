@@ -21,20 +21,19 @@ import { PACES, type Pace } from "./src/game/pace";
 import { freshSeed, localizeSetup, makeSetup } from "./src/game/setup";
 import { deviceLang, deviceLocales, I18nProvider, resolveLang, useStrings, type Lang, type Strings } from "./src/i18n";
 import { useGame, type GameSource, type UseGameOptions } from "./src/game/useGame";
-import { HomeScreen, type ResumeInfo } from "./src/home/HomeScreen";
+import { LobbyScreen, type ResumeInfo } from "./src/home/LobbyScreen";
+import { FREE_SEATS } from "./src/home/seats";
 import { LanScreen, type LanDeps } from "./src/lan/LanScreen";
 import { SettingsSheet } from "./src/home/SettingsSheet";
 import { TabBar, type Tab } from "./src/home/TabBar";
 import { RulesScreen } from "./src/info/RulesScreen";
 import { HouseRulesScreen } from "./src/newgame/HouseRulesScreen";
-import { FREE_SEATS, NewGameScreen } from "./src/newgame/NewGameScreen";
-import { summaryLines } from "./src/newgame/rulesText";
 import { TutorialScreen } from "./src/onboarding/TutorialScreen";
 import { Welcome } from "./src/onboarding/Welcome";
 import { presetForLocales, withPreset } from "./src/engine/presets";
 import { loadHouseRulesOrNull, saveHouseRules } from "./src/storage/houseRules";
 import { deviceKV, type KV } from "./src/storage/kv";
-import { DEFAULT_CHOICES, loadChoices, saveChoices, type NewGameChoices } from "./src/storage/newGame";
+import { loadChoices, saveChoices, type NewGameChoices } from "./src/storage/newGame";
 import { loadOnboardingDone, saveOnboardingDone } from "./src/storage/onboarding";
 import { clearSavedGame, isResumable, loadSavedGame } from "./src/storage/save";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "./src/storage/settings";
@@ -64,7 +63,6 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export type Screen =
   | { name: "home"; tab: Tab }
-  | { name: "newGame"; training: boolean; bots?: PersonaId[] }
   | { name: "game"; source: GameSource; key: number }
   | { name: "tutorial"; key: number }
   | { name: "houseRules"; from: Tab }
@@ -130,8 +128,7 @@ function resumeInfo(savedIn: SavedGame, str: Strings): ResumeInfo {
   const mode = saved.setup.rules.mode === "bank" ? t.bank : t.family;
   const kind = saved.setup.mode === "training" ? t.training : saved.setup.mode === "single" ? t.single : t.target(saved.setup.rules.target);
   return {
-    title: t.title(m.roundNo),
-    line: t.line(mode, kind, saved.setup.seats.map((s) => s.name)),
+    line: t.line(mode, kind, m.roundNo),
     seats: saved.setup.seats.map((s, i) => ({
       name: s.name,
       persona: s.kind === "bot" ? s.persona : null,
@@ -148,7 +145,6 @@ function GameScreen({
   trainer,
   banter,
   onExit,
-  onNewGame,
   onRules,
 }: {
   source: GameSource;
@@ -158,7 +154,6 @@ function GameScreen({
   /** The rivals' remarks (the setting). */
   banter: boolean;
   onExit: () => void;
-  onNewGame: () => void;
   onRules: (rules: Rules) => void;
 }) {
   // Badges earned in the match with this seed (a rematch has another one).
@@ -177,7 +172,6 @@ function GameScreen({
       game={game}
       kv={opts.kv}
       onExit={onExit}
-      onNewGame={onNewGame}
       onRules={() => onRules(snapshot.rules)}
       onGiveUp={() => void clearSavedGame(opts.kv)}
       banter={banter}
@@ -225,9 +219,14 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
   const premium = usePremium();
   const looks = useLooks();
   const [limit, setLimit] = useState<null | "analysis" | "bigTable" | "hints">(null);
+  /** The lobby's table. `fresh`: another game is being set up over an unfinished one. */
+  const [lobby, setLobby] = useState({ fresh: false, training: false });
+  /** Another screen has been opened since the app started. */
+  const [played, setPlayed] = useState(false);
+  if (!played && screen.name !== "home") setPlayed(true);
   // A missing font must not block the app (it falls back to the system font).
   const [fontsDone, setFontsDone] = useState(false);
-  /** A new game is being started (a double tap on "Graj"). */
+  /** A new game is being started (a double tap on "Rozdaj karty"). */
   const starting = useRef(false);
   const ready = !!stored && fontsDone;
   useEffect(() => {
@@ -262,6 +261,7 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
   const home = useCallback(
     (tab: Tab = "play") => {
       setScreen({ name: "home", tab });
+      setLobby({ fresh: false, training: false });
       // The table saves on every move; storage reads wait for queued writes.
       setTimeout(() => void reload(), 0);
     },
@@ -290,7 +290,6 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
         return true;
       case "lan":
         return false; // the Wi‑Fi screens go back step by step
-      case "newGame":
       case "tutorial":
       case "game":
         home();
@@ -302,11 +301,16 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
         else home();
         return true;
       default:
-        if (screen.tab === "play") return false; // the lobby: leave the app
+        if (screen.tab === "play") {
+          // The unfinished game again; then the app is left.
+          if (!lobby.fresh || !stored?.saved) return false;
+          setLobby({ fresh: false, training: false });
+          return true;
+        }
         setScreen({ name: "home", tab: "play" });
         return true;
     }
-  }, [screen, home, stored, kv, str]);
+  }, [screen, home, stored, kv, str, lobby]);
 
   // Android back: screens go back to where they came from, other tabs go to
   // "Graj", the lobby leaves the app. Open bottom sheets handle back first.
@@ -320,7 +324,20 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
   const tablePace = pace ?? PACES[stored.settings.pace];
   const gameOpts: UseGameOptions = { kv, pace: tablePace, decide, sleep };
 
-  const start = async (choices: NewGameChoices, rules: Rules, training: boolean) => {
+  const changeChoices = (choices: NewGameChoices) => {
+    void saveChoices(kv, choices);
+    setStored((s) => (s ? { ...s, choices } : s));
+  };
+
+  /** The lobby with a table to set up (over an unfinished game too), for these rivals. */
+  const newTable = (bots?: PersonaId[]) => {
+    if (bots) changeChoices({ ...stored.choices, bots });
+    home();
+    setLobby({ fresh: true, training: false });
+  };
+
+  const start = async (choices: NewGameChoices, house: Rules, training: boolean) => {
+    const rules: Rules = { ...house, mode: choices.mode, target: choices.length === "single" ? 1 : choices.length };
     // A table of 7–8: Oczko Pro, or today's free one (a rewarded ad adds one).
     // Spent only when the game really starts (not when the confirm is cancelled).
     const big = choices.bots.length + 1 > FREE_SEATS && !premium.pro;
@@ -420,7 +437,7 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
           kv={kv}
           pace={tablePace}
           sleep={sleep}
-          onPlay={() => setScreen({ name: "newGame", training: false })}
+          onPlay={() => newTable()}
           onExit={() => home()}
         />
       );
@@ -441,18 +458,6 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
       );
     case "rules":
       return withLimit(<RulesScreen rules={screen.rules ?? stored.rules} onBack={back} onTutorial={() => setScreen({ name: "tutorial", key: Date.now() })} />);
-    case "newGame":
-      return withLimit(
-        <NewGameScreen
-          maxTable={8 /* 7–8 need Oczko Pro or today's free big table: checked at the start */}
-          key={screen.bots?.join(",") ?? "last"}
-          initial={screen.bots ? { ...(stored.choices ?? DEFAULT_CHOICES), bots: screen.bots } : stored.choices ?? DEFAULT_CHOICES}
-          rules={stored.rules}
-          training={screen.training}
-          onStart={(c, r) => void start(c, r, screen.training)}
-          onBack={back}
-        />
-      );
     case "game":
       return withLimit(
         <GameScreen
@@ -462,7 +467,6 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
           trainer={stored.settings.trainer}
           banter={stored.settings.banter}
           onExit={() => home()}
-          onNewGame={() => setScreen({ name: "newGame", training: false })}
           onRules={(rules) => setScreen({ name: "rules", backToGame: true, rules })}
         />
       );
@@ -485,7 +489,7 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
             pro={premium.pro}
             onPro={() => premium.showPaywall("stats")}
             stats={stored.stats}
-            onPlay={(persona) => setScreen({ name: "newGame", training: false, bots: [persona as PersonaId] })}
+            onPlay={(persona) => newTable([persona as PersonaId])}
             onHistory={() => {
               void loadHistory(kv).then(setHistory);
               setScreen({ name: "history", from: tab });
@@ -499,13 +503,22 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
         ) : tab === "rules" ? (
           <RulesScreen rules={stored.rules} onTutorial={() => setScreen({ name: "tutorial", key: Date.now() })} />
         ) : (
-          <HomeScreen
-            rulesSummary={summaryLines(stored.rules, str)}
-            resume={stored.saved ? resumeInfo(stored.saved, str) : null}
+          <LobbyScreen
+            // A game left or finished: the table as it is now.
+            key={stored.saved ? "saved" : "empty"}
+            choices={stored.choices}
+            rules={stored.rules}
+            training={lobby.training}
+            resume={stored.saved && !lobby.fresh ? resumeInfo(stored.saved, str) : null}
+            pro={premium.pro}
+            say={stored.settings.banter}
+            greet={!played}
+            onChoices={changeChoices}
+            onTraining={(training) => setLobby((x) => ({ ...x, training }))}
+            onDeal={() => void start(stored.choices, stored.rules, lobby.training)}
             onResume={() => stored.saved && setScreen({ name: "game", source: { saved: localizeSaved(stored.saved, str) }, key: Date.now() })}
-            onNewGame={() => setScreen({ name: "newGame", training: false })}
+            onFresh={() => setLobby({ fresh: true, training: false })}
             onFriends={() => setScreen({ name: "lan", key: Date.now() })}
-            onTraining={() => setScreen({ name: "newGame", training: true })}
             onHouseRules={() => setScreen({ name: "houseRules", from: "play" })}
             onHistory={() => {
               void loadHistory(kv).then(setHistory);

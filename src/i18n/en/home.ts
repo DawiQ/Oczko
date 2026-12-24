@@ -4,28 +4,32 @@ import type { pl } from "../pl";
 
 export const home: typeof pl.home = {
   logoA11y: "Oczko — the Polish game of 21",
-  title: "Oczko",
-  subtitle: "the Polish game of 21",
   settings: "Settings",
-  newGame: "New game",
   friends: "With friends",
   friendsA11y: "With friends over Wi‑Fi",
   training: "Practice",
   houseRules: "Your house rules",
   change: "Change",
   history: "History",
-  historySub: "Played matches and replays",
-  /** House rules in two short lines (until the rules come from the onboarding). */
-  defaultRulesSummary: ["Family game · J 2, Q 3, K 4 · 52 cards", "Two aces win · Ace = 11"],
-  /** A row for screen readers: "History. Played matches…" */
+  /** A row for screen readers: a name and what a tap does */
   rowA11y: (title: string, subtitle: string) => `${title}. ${subtitle}`,
+  /** The page of the notebook on the table: what is played. */
+  today: "Today we play",
+  deal: "Deal the cards",
+  seats: {
+    who: "Who sits here?",
+    add: "Add a chair",
+    remove: "Take the chair away",
+  },
   resume: {
-    title: "Resume match",
-    button: "Resume",
+    title: "Unfinished match",
+    button: "Play on",
+    /** Leaves it lying and sets up another one. */
+    fresh: "Start over",
     scores: (list: { name: string; score: number }[]) => `Points: ${list.map((x) => `${x.name} ${x.score}`).join(", ")}`,
   },
   tabs: {
-    play: "Play",
+    play: "Table",
     profile: "Profile",
     rules: "Rules",
   } as Record<Tab, string>,

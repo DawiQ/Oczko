@@ -5,28 +5,32 @@ import type { pl } from "../pl";
 
 export const home: typeof pl.home = {
   logoA11y: "Oczko — poljska igra 21, ajnc",
-  title: "Oczko",
-  subtitle: "poljska igra 21 · ajnc",
   settings: "Opcije",
-  newGame: "Nova igra",
   friends: "S prijateljima",
   friendsA11y: "S prijateljima preko Wi‑Fi mreže",
   training: "Trening",
   houseRules: "Tvoja kućna pravila",
   change: "Promijeni",
   history: "Odigrane partije",
-  historySub: "Rezultati i snimci partija",
-  /** House rules in two short lines (until the rules come from the onboarding). */
-  defaultRulesSummary: ["Svi protiv svih · J 2, Q 3, K 4 · 52 karte", "Dva asa pobjeđuju · As = 11"],
-  /** A row for screen readers: "Odigrane partije. Rezultati…" */
+  /** A row for screen readers: a name and what a tap does */
   rowA11y: (title: string, subtitle: string) => `${title}. ${subtitle}`,
+  /** The page of the notebook on the table: what is played. */
+  today: "Danas igramo",
+  deal: "Podijeli karte",
+  seats: {
+    who: "Ko sjeda?",
+    add: "Dodaj stolicu",
+    remove: "Skloni stolicu",
+  },
   resume: {
-    title: "Nastavi partiju",
-    button: "Nastavi",
+    title: "Nedovršena partija",
+    button: "Igramo dalje",
+    /** Leaves it lying and sets up another one. */
+    fresh: "Ispočetka",
     scores: (list: { name: string; score: number }[]) => `Bodovi: ${list.map((x) => `${x.name} ${x.score}`).join(", ")}`,
   },
   tabs: {
-    play: "Igraj",
+    play: "Stol",
     profile: "Profil",
     rules: "Pravila",
   } as Record<Tab, string>,

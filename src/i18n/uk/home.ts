@@ -3,28 +3,32 @@ import type { pl } from "../pl";
 
 export const home: typeof pl.home = {
   logoA11y: "Oczko — польська гра в 21",
-  title: "Oczko",
-  subtitle: "польська гра в 21",
   settings: "Налаштування",
-  newGame: "Нова гра",
   friends: "З друзями",
   friendsA11y: "З друзями через Wi‑Fi",
   training: "Тренування",
   houseRules: "Твої домашні правила",
   change: "Змінити",
   history: "Історія",
-  historySub: "Зіграні партії та повтори",
-  /** House rules in two short lines (until the rules come from the onboarding). */
-  defaultRulesSummary: ["Сімейна гра · В 2, Д 3, К 4 · 52 карти", "Два тузи · Туз — 11"],
-  /** A row for screen readers: "Історія. Зіграні партії…" */
+  /** A row for screen readers: a name and what a tap does */
   rowA11y: (title: string, subtitle: string) => `${title}. ${subtitle}`,
+  /** The page of the notebook on the table: what is played. */
+  today: "Сьогодні граємо",
+  deal: "Роздати карти",
+  seats: {
+    who: "Хто сідає?",
+    add: "Додати стілець",
+    remove: "Прибрати стілець",
+  },
   resume: {
-    title: "Продовжити партію",
-    button: "Продовжити",
+    title: "Незавершена партія",
+    button: "Граємо далі",
+    /** Leaves it lying and sets up another one. */
+    fresh: "Спочатку",
     scores: (list: { name: string; score: number }[]) => `Бали: ${list.map((x) => `${x.name} ${x.score}`).join(", ")}`,
   },
   tabs: {
-    play: "Грати",
+    play: "Стіл",
     profile: "Профіль",
     rules: "Правила",
   },

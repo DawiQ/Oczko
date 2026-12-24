@@ -163,7 +163,6 @@ export const table: typeof pl.table = {
     badge: (name: string) => `Nový odznak: ${name}`,
     rematch: "Odveta",
     rematchHint: "Stejní soupeři, nové karty",
-    newGame: "Nová hra",
     lobby: "Do lobby",
   },
   effects: {

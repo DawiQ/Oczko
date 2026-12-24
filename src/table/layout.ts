@@ -4,13 +4,16 @@
 // rail. One pure function of the screen; px from the screen's top left corner.
 import { CARD_DIM } from "../ui/cards";
 
-export interface SeatPlace {
+export interface HeadPlace {
   /** The head: its middle, size and top. */
   x: number;
   head: number;
   top: number;
   /** The second row: it looks over the shoulders of the first. */
   raised: boolean;
+}
+
+export interface SeatPlace extends HeadPlace {
   /** Cards, name and score on the cloth. */
   front: { left: number; width: number; top: number };
 }
@@ -57,29 +60,95 @@ const BACK_SCALE = 0.94;
 
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
-export function tableLayout(n: number, w: number, h: number, insets: { top: number; bottom: number }): TableLayout {
-  // −0.8 (tiny) … 0 (360 × 640) … 1 (360 × 800) … 1.6 (big).
-  const f = clamp((h - insets.top - insets.bottom - 592) / 160, -0.8, 1.6);
+/** `n` heads side by side behind the table (its edge at `edge`); with two rows
+ *  every other one is behind. `col`: from one to the next, px. */
+function headsAt(n: number, w: number, head: number, edge: number): { heads: HeadPlace[]; col: number } {
   const two = n >= BACK_ROW_FROM;
-  const head = (HEAD[n] ?? 90) * (0.78 + 0.22 * f);
-  const bar = insets.top + (f < 0.5 ? 0 : 4);
-  const heads = two ? head * (BACK_SCALE + RAISE) : head;
-  const edge = bar + BAR - 4 + heads;
-
-  const button = f < 0.5 ? 54 : 62;
-  const rail = h - insets.bottom - 10 - (button + 5) - 12;
-  const hem = { top: 5, height: Math.round(28 + 12 * clamp(f, 0, 1)) };
-
-  // Heads side by side; with two rows every other one is behind.
   const margin = two ? Math.max(40, head / 2 + 2) : w / n / 2;
   const col = n > 1 ? (w - 2 * margin) / (n - 1) : w;
-  const frontTop = edge + hem.top + hem.height + (f < 0.5 ? 6 : 9);
-  const seats = Array.from({ length: n }, (_, i): SeatPlace => {
+  const heads = Array.from({ length: n }, (_, i) => {
     const raised = two && i % 2 === 1;
-    const x = n > 1 ? margin + i * col : w / 2;
     const size = raised ? head * BACK_SCALE : head;
+    return { x: n > 1 ? margin + i * col : w / 2, head: size, raised, top: edge + 4 - size - (raised ? head * RAISE : 0) };
+  });
+  return { heads, col };
+}
+
+/** What the lobby's table and a game's have in common: `f` from −0.8 (a tiny
+ *  phone) through 0 (360 × 640) and 1 (360 × 800) to 1.6. */
+function room(n: number, f: number, top: number) {
+  const head = (HEAD[n] ?? 89) * (0.78 + 0.22 * f);
+  const bar = top + (f < 0.5 ? 0 : 4);
+  return {
+    head,
+    bar,
+    edge: bar + BAR - 4 + (n >= BACK_ROW_FROM ? head * (BACK_SCALE + RAISE) : head),
+    button: f < 0.5 ? 54 : 62,
+    hem: { top: 5, height: Math.round(28 + 12 * clamp(f, 0, 1)) },
+  };
+}
+
+const roominess = (free: number) => clamp((free - 592) / 160, -0.8, 1.6);
+
+export interface LobbyLayout {
+  bar: number;
+  edge: number;
+  rail: number;
+  button: number;
+  hem: { top: number; height: number };
+  heads: HeadPlace[];
+  /** The names in front of them: one under another in two rows, or with the level. */
+  names: { top: number; width: number }[];
+  levels: boolean;
+  /** The notebook's page, and the things beside it. */
+  page: { left: number; top: number; width: number; height: number };
+  side: { left: number; top: number; width: number; height: number };
+  /** The stock's card size, and the height of a drawing under it. */
+  stock: "xl" | "lg" | "md";
+  thing: number;
+}
+
+/** The notebook's page: at most this high, px. */
+const PAGE = 330;
+
+/** The lobby: the same table before the deal. `n`: heads and an empty chair;
+ *  `h` px without the tabs' `tabs` px. */
+export function lobbyLayout(n: number, w: number, h: number, top: number, tabs: number): LobbyLayout {
+  const { head, bar, edge, button, hem } = room(n, roominess(h + tabs - top - 24), top);
+  const { heads, col } = headsAt(n, w, head, edge);
+  const two = n >= BACK_ROW_FROM;
+  const names = edge + hem.top + hem.height + 4;
+  const rail = h - 6 - (button + 5) - 12;
+  const zone = { top: names + 38, height: rail - names - 38 - 6 };
+  const width = Math.min(260, Math.round(w * 0.625));
+  return {
+    bar,
+    edge,
+    rail,
+    button,
+    hem,
+    heads,
+    names: heads.map((x) => ({ top: names + (x.raised ? 17 : 0), width: two ? Math.min(2 * col - 6, 2 * Math.min(x.x, w - x.x) - 4) : col - 4 })),
+    levels: !two,
+    // No longer than what is written on it.
+    page: { left: 8, width, top: zone.top + Math.max(0, (zone.height - PAGE) / 3), height: Math.min(PAGE, zone.height) },
+    side: { left: 8 + width + 6, width: w - width - 20, ...zone },
+    stock: zone.height >= 330 ? "xl" : zone.height >= 210 ? "lg" : "md",
+    thing: zone.height >= 262 ? 54 : zone.height >= 230 ? 44 : 32,
+  };
+}
+
+export function tableLayout(n: number, w: number, h: number, insets: { top: number; bottom: number }): TableLayout {
+  const f = roominess(h - insets.top - insets.bottom);
+  const two = n >= BACK_ROW_FROM;
+  const { bar, head, edge, button, hem } = room(n, f, insets.top);
+  const rail = h - insets.bottom - 10 - (button + 5) - 12;
+
+  const frontTop = edge + hem.top + hem.height + (f < 0.5 ? 6 : 9);
+  const { heads: places, col } = headsAt(n, w, head, edge);
+  const seats = places.map(({ x, raised, head: size, top }): SeatPlace => {
     const width = Math.min(two ? 2 * col - 6 : col - 6, 2 * Math.min(x, w - x) - 6, 150);
-    return { x, head: size, raised, top: edge + 4 - size - (raised ? head * RAISE : 0), front: { left: x - width / 2, width, top: frontTop + (raised ? FRONT.compact + 2 : 0) } };
+    return { x, head: size, raised, top, front: { left: x - width / 2, width, top: frontTop + (raised ? FRONT.compact + 2 : 0) } };
   });
   const under = frontTop + (two ? 2 * FRONT.compact + 2 : FRONT.roomy);
 
@@ -121,12 +190,13 @@ export interface BubbleSpot {
   reach: number;
 }
 
-/** Where rival `i` speaks: over the heads, the tail pointing at its own. */
-export function bubbleSpot(i: number, l: TableLayout): BubbleSpot {
-  const seat = l.seats[i];
-  const width = Math.min(210, l.w - 16);
-  const left = clamp(seat.x - width / 2, 8, l.w - 8 - width);
-  const highest = Math.min(...l.seats.map((s) => s.top));
+/** Where rival `i` speaks: over the heads, the tail pointing at its own.
+ *  `w`: the screen's width. */
+export function bubbleSpot(i: number, heads: readonly HeadPlace[], w: number): BubbleSpot {
+  const seat = heads[i];
+  const width = Math.min(210, w - 16);
+  const left = clamp(seat.x - width / 2, 8, w - 8 - width);
+  const highest = Math.min(...heads.map((s) => s.top));
   const bottom = highest + 4;
   return { left, width, bottom, tail: seat.x - left, reach: Math.max(9, seat.top + seat.head * 0.1 - bottom) };
 }

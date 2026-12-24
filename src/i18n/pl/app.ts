@@ -4,14 +4,12 @@ export type LimitKind = "analysis" | "bigTable" | "hints";
 
 export const app = {
   resume: {
-    title: (round: number) => `Runda ${round}`,
     family: "Rodzinne",
     bank: "Z bankierem",
     training: "trening",
     single: "jedna runda",
     target: (points: number) => `do ${points} pkt`,
-    /** "Rodzinne · do 10 pkt · Ty, Ola, Marek" */
-    line: (mode: string, kind: string, names: string[]) => `${mode} · ${kind} · ${names.join(", ")}`,
+    line: (mode: string, kind: string, round: number) => `${mode} · ${kind} · runda ${round}`,
   },
   replaceSaved: {
     title: "Masz niedokończoną partię",

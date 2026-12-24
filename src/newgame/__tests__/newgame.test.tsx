@@ -3,8 +3,6 @@ import { Text } from "react-native";
 
 import { withPreset } from "../../engine/presets";
 import { DEFAULT_RULES, PRESETS } from "../../engine/rules";
-import { DEFAULT_CHOICES } from "../../storage/newGame";
-import { botsFrom, counts, maxSeats, NewGameScreen } from "../NewGameScreen";
 import { facesPreset, preview, summaryLines, withFaces } from "../rulesText";
 
 const textOf = (r: ReactTestRenderer) =>
@@ -14,8 +12,6 @@ const textOf = (r: ReactTestRenderer) =>
     .flat(3)
     .filter((c) => typeof c === "string")
     .join(" | ");
-const button = (r: ReactTestRenderer, label: string) =>
-  r.root.findAll((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === "function")[0];
 
 describe("rules in words", () => {
   it("recognises the face presets", () => {
@@ -81,51 +77,5 @@ describe("rules in words", () => {
     expect(r.root.findAll((n) => n.props.accessibilityLabel === "Walet: więcej").length).toBeGreaterThan(0);
     expect(textOf(r)).toContain("Własne");
     act(() => r.unmount());
-  });
-});
-
-describe("NewGameScreen", () => {
-  it("counts characters and limits the table", () => {
-    expect(botsFrom(counts(["ola", "hela", "ola"]))).toEqual(["hela", "ola", "ola"]);
-    expect(maxSeats(DEFAULT_RULES, 6)).toBe(6);
-    expect(maxSeats(PRESETS.small24, 6)).toBe(5);
-    expect(maxSeats(DEFAULT_RULES, 8)).toBe(8);
-  });
-
-  async function render(props: Partial<React.ComponentProps<typeof NewGameScreen>> = {}) {
-    const onStart = jest.fn();
-    let r!: ReactTestRenderer;
-    await act(async () => {
-      r = create(<NewGameScreen initial={DEFAULT_CHOICES} rules={DEFAULT_RULES} training={false} onStart={onStart} onBack={jest.fn()} {...props} />);
-    });
-    return { r, onStart };
-  }
-
-  it("starts with the chosen rivals, mode and length", async () => {
-    const { r, onStart } = await render();
-    expect(textOf(r)).toContain("Ty + 3 · max 5");
-    await act(async () => button(r, "Hrabia przy stole: więcej").props.onPress());
-    await act(async () => button(r, "Z bankierem").props.onPress());
-    await act(async () => button(r, "15").props.onPress());
-    await act(async () => button(r, "Graj").props.onPress());
-    const [choices, rules] = onStart.mock.calls[0];
-    expect(choices).toEqual({ v: 1, bots: ["hela", "ola", "marek", "hrabia"], mode: "bank", length: 15 });
-    expect(rules).toMatchObject({ mode: "bank", target: 15 });
-  });
-
-  it("never seats more than the limit; one round is target 1", async () => {
-    const { r, onStart } = await render();
-    for (let i = 0; i < 5; i++) await act(async () => button(r, "Zosia przy stole: więcej").props.onPress());
-    expect(textOf(r)).toContain("Ty + 5 · max 5");
-    await act(async () => button(r, "1 runda").props.onPress());
-    await act(async () => button(r, "Graj").props.onPress());
-    expect(onStart.mock.calls[0][0].bots).toHaveLength(5);
-    expect(onStart.mock.calls[0][1].target).toBe(1);
-  });
-
-  it("training hides the match length", async () => {
-    const { r } = await render({ training: true });
-    expect(textOf(r)).toContain("Trening");
-    expect(textOf(r)).not.toContain("Do ilu punktów");
   });
 });

@@ -165,7 +165,6 @@ export const table: typeof pl.table = {
     badge: (name: string) => `Új jelvény: ${name}`,
     rematch: "Visszavágó",
     rematchHint: "Ugyanazok az ellenfelek, új lapok",
-    newGame: "Új játék",
     lobby: "A lobbiba",
   },
   effects: {
