@@ -393,7 +393,9 @@ Pełna checklista: `store/RELEASE.md`. W skrócie:
 - `CLAUDE.md` — zasady pracy i architektury.
 - `docs/BLUEPRINT.md` — opis aplikacji Pan (wzorzec architektury).
 - `docs/mockups/oczko-makiety.html` — makiety ekranów (zaakceptowane),
-  `docs/mockups/oczko-pro.html` — paywall, limit dzienny, wygląd.
+  `docs/mockups/oczko-pro.html` — paywall, limit dzienny, wygląd,
+  `docs/mockups/oczko-stol.html` — propozycja nowego wyglądu: własne karty, postacie
+  z minami i odzywkami, lobby jako stół (grywalna, czeka na akceptację).
 - `docs/AUDYT.md` — audyt kodu i interfejsu (23.12.2026): lista problemów z priorytetami
   i stanem napraw.
 - `docs/STATS.md`, `docs/BOTS.md` — pomiary (`npm run stats`, `npm run tournament`).
