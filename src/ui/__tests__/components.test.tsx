@@ -1,11 +1,13 @@
 // Base components: Button3D, Dialog, BottomSheet, Header, cards, Portrait.
-import { Animated, Pressable, Text } from "react-native";
+import { Animated, Image, Pressable, Text } from "react-native";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 
 import { cardOf } from "../../engine/cards";
 import { BottomSheet } from "../BottomSheet";
 import { Button3D } from "../Button3D";
-import { CardBack, CardFace, cardLabel, cardSpoken, rankLine } from "../cards";
+import { DICTIONARIES } from "../../i18n";
+import { BACKS, DECKS } from "../../premium/looks";
+import { CARD_DIM, CardBack, CardFace, cardSpoken, pipsOf, rankLabel, rankLine, rankSize, type CardSize } from "../cards";
 import { segmentRows } from "../controls";
 import { DialogProvider, useConfirm, type ConfirmOptions } from "../Dialog";
 import { ErrorBoundary } from "../ErrorBoundary";
@@ -129,7 +131,8 @@ describe("cards", () => {
   const tenHearts = cardOf(10, 0);
 
   it("labels cards for the eye and the screen reader", () => {
-    expect(cardLabel(queenSpades)).toBe("D♠︎");
+    expect(rankLabel(queenSpades)).toBe("D");
+    expect(rankLabel(queenSpades, DICTIONARIES.en)).toBe("Q");
     expect(cardSpoken(queenSpades)).toBe("dama pik");
     expect(cardSpoken(tenHearts)).toBe("dziesiątka kier");
     expect(cardSpoken(cardOf(14, 1))).toBe("as karo");
@@ -148,6 +151,52 @@ describe("cards", () => {
     expect(labels).toEqual(expect.arrayContaining(["dziesiątka kier", "dama pik", "zakryta karta"]));
     expect(textOf(r)).toContain("10");
     expect(textOf(r)).not.toContain("Q");
+  });
+
+  it("a number card has as many pips as its number, inside the card, half of them turned", () => {
+    for (let rank = 2; rank <= 10; rank++) {
+      const pips = pipsOf(rank);
+      expect(pips).toHaveLength(rank);
+      expect(new Set(pips.map((p) => `${p.x},${p.y}`)).size).toBe(rank);
+      for (const p of pips) {
+        // Clear of the corners' strips (48 units each) and of the edges.
+        expect(p.x - 19).toBeGreaterThanOrEqual(48);
+        expect(p.x + 19).toBeLessThanOrEqual(152);
+        expect(p.y).toBeGreaterThan(30);
+        expect(p.y).toBeLessThan(260);
+      }
+    }
+    expect(pipsOf(12)).toEqual([]);
+    expect(pipsOf(14)).toEqual([]);
+  });
+
+  it("draws every card in every size and deck; big ones with both corners", () => {
+    const images = (r: ReactTestRenderer) => r.root.findAll((n) => (n.type as unknown) === Image).length;
+    for (const size of Object.keys(CARD_DIM) as CardSize[])
+      for (let c = 0; c < 52; c++) {
+        const r = render(<CardFace card={c} size={size} deck={DECKS[c % DECKS.length]} />);
+        const letters = r.root.findAllByType(Text).map((n) => n.props.children);
+        const small = size === "sm" || size === "xs";
+        expect(letters).toEqual(small ? [rankLabel(c)] : [rankLabel(c), rankLabel(c)]);
+        if (small) expect(images(r)).toBe(1);
+        else expect(images(r)).toBe(2 + (c < 36 ? (c >> 2) + 2 : c < 48 ? 1 : 4));
+        act(() => r.unmount());
+      }
+    for (const b of BACKS) expect(images(render(<CardBack back={b} />))).toBe(1);
+  });
+
+  it("an ace winks: the eye alone changes", () => {
+    const eye = (wink: boolean) => render(<CardFace card={cardOf(14, 0)} size="xxl" wink={wink} />).root.findAll((n) => (n.type as unknown) === Image);
+    expect(eye(true)).toHaveLength(eye(false).length);
+  });
+
+  it("wide letters get a smaller size in every language", () => {
+    for (const s of Object.values(DICTIONARIES))
+      for (const rank of [11, 12, 13, 14]) {
+        const { size } = rankSize(rankLabel(cardOf(rank, 0), s));
+        expect(size).toBe(["W", "Д", "Q"].includes(rankLabel(cardOf(rank, 0), s)) ? 41 : 52);
+      }
+    expect(rankSize("10").size).toBeLessThan(rankSize("9").size);
   });
 });
 

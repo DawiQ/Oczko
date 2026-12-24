@@ -11,10 +11,11 @@ export function CardRow({ cards, style }: { cards: readonly Card[]; style?: Styl
   // Until measured: the narrowest phone's column.
   const [width, setWidth] = useState(104);
   const margin = cardMargin(cards.length, CARD_DIM.sm.w, width, 12);
+  const strip = cards.length > 1 ? CARD_DIM.sm.w + margin : undefined;
   return (
     <View style={[{ flex: 1, flexDirection: "row" }, style]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {cards.map((c, i) => (
-        <CardFace key={c} card={c} size="sm" style={{ marginLeft: i ? margin : 0 }} />
+        <CardFace key={c} card={c} size="sm" strip={strip} style={{ marginLeft: i ? margin : 0 }} />
       ))}
     </View>
   );

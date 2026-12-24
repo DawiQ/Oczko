@@ -30,8 +30,7 @@ describe("RulesScreen", () => {
     const link = r.root.findAll((n) => n.props.accessibilityLabel === pl.rules.screen.licenses && typeof n.props.onPress === "function")[0];
     act(() => link.props.onPress());
     const t = textOf(r);
-    expect(t).toContain("Fraunces");
-    expect(t).toContain("Literata");
+    expect(t).toContain("Brygada 1918");
     expect(t).toContain("SIL Open Font License, Version 1.1");
     act(() => r.unmount());
   });

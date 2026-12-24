@@ -166,7 +166,7 @@ export const premium: typeof pl.premium = {
       "felt.navy": { name: "Tmavě modré", note: "klidné" },
       "felt.walnut": { name: "Ořech", note: "dřevěná deska" },
       "felt.graphite": { name: "Grafit", note: "moderní" },
-      "back.classic": { name: "Klasický", note: "modrý kostkovaný" },
+      "back.classic": { name: "Klasický", note: "očka na modré" },
       "back.copper": { name: "Měděný", note: "" },
       "back.green": { name: "Zelený", note: "" },
       "back.black": { name: "Černý", note: "" },

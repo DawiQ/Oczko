@@ -2,6 +2,8 @@
 // my left to my right; more in a row along the top with one at each side. The
 // stock and the caption go under them. Pure; sizes in px where noted.
 
+import { CARD_DIM } from "../ui/cards";
+
 export interface Spot {
   /** Centre of the seat, as a share of the felt's width. */
   x: number;
@@ -53,6 +55,13 @@ export function seatSpots(n: number, h: number): Spot[] {
 /** A felt too low for the big stock (phones 640 dp high). */
 export const isLow = (h: number): boolean => h < 520;
 
+/** My hand of `n` cards: big ones on a tall felt, smaller ones on a low one or
+ *  when there are so many that the big ones would hide their numbers. */
+export const handSize = (h: number, n = 1): "xl" | "lg" => (h >= 590 && n <= 7 ? "xl" : "lg");
+
+/** Height kept free at the bottom of the felt for my hand (with the fan's arc), px. */
+export const handRoom = (h: number): number => CARD_DIM[handSize(h)].h + 50;
+
 /** Tops of the stock and of the caption under it, px: below whoever sits in
  *  the middle of the top. */
 export function middleOf(n: number, h: number): { stock: number; caption: number } {
@@ -73,10 +82,25 @@ export function cardMargin(n: number, card: number, width: number, overlap: numb
   return -Math.max(overlap, card - Math.max(4, (width - card) / (n - 1)));
 }
 
-/** Rotation (degrees) and horizontal offset of card `i` of `n` in my fan. */
-export function fanCard(i: number, n: number): { rotate: number; dx: number; dy: number } {
-  const spread = n <= 3 ? 12 : n <= 5 ? 9 : 6;
-  const step = n <= 3 ? 30 : n <= 5 ? 24 : 17;
+/** Room at the right of my hand for its total, px. */
+const TOTAL = 84;
+
+/** Rotation (degrees) and offset (px) of card `i` of `n` in my fan, for cards
+ *  `card` px wide on a table `w` px wide. The more cards, the closer they lie;
+ *  the whole fan leaves room for the total beside it. */
+export function fanCard(i: number, n: number, card: number, w: number): { rotate: number; dx: number; dy: number } {
+  if (n < 2) return { rotate: 0, dx: 0, dy: 0 };
+  // The outer cards lean, so they need a little more than their width.
+  const step = Math.min(card * 0.42, (w - TOTAL - card * 1.3 - 12) / (n - 1));
+  const spread = Math.min(6, 13 / (n - 1));
   const k = i - (n - 1) / 2;
-  return { rotate: k * spread, dx: k * step, dy: Math.abs(k) * Math.abs(k) * 1.6 };
+  const rotate = k * spread;
+  // An arc: the further out, the lower.
+  return { rotate, dx: k * step, dy: Math.abs(k * step * Math.tan((rotate * Math.PI) / 180)) * 0.6 };
+}
+
+/** How far the fan moves left of the middle so as not to cover the total. */
+export function fanShift(n: number, card: number, w: number): number {
+  const half = fanCard(n - 1, n, card, w).dx + card * 0.65;
+  return Math.min(0, w / 2 - TOTAL - half);
 }

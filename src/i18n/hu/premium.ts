@@ -168,7 +168,7 @@ export const premium: typeof pl.premium = {
       "felt.navy": { name: "Sötétkék", note: "nyugodt" },
       "felt.walnut": { name: "Dió", note: "fa asztallap" },
       "felt.graphite": { name: "Grafit", note: "modern" },
-      "back.classic": { name: "Klasszikus", note: "kék kockás" },
+      "back.classic": { name: "Klasszikus", note: "kis szemek kéken" },
       "back.copper": { name: "Réz", note: "" },
       "back.green": { name: "Zöld", note: "" },
       "back.black": { name: "Fekete", note: "" },

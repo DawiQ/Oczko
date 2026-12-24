@@ -8,7 +8,8 @@ import type { GameSnapshot } from "../../game/TableGame";
 import { pl } from "../../i18n/pl";
 import { hintFor } from "../hints";
 import { seatA11y } from "../OpponentSeat";
-import { cardMargin, fanCard, isLow, middleOf, opponentsOf, seatHeight, seatSize, seatSpots, seatWidth } from "../layout";
+import { CARD_DIM } from "../../ui/cards";
+import { cardMargin, fanCard, fanShift, handRoom, handSize, isLow, middleOf, opponentsOf, seatHeight, seatSize, seatSpots, seatWidth } from "../layout";
 import { caption, eventText, headline, statusLabel } from "../texts";
 
 async function play(rules: Rules, bots: string[], seed = 3): Promise<GameSnapshot[]> {
@@ -93,7 +94,7 @@ describe("layout", () => {
         expect(x.l).toBeGreaterThanOrEqual(-1);
         expect(x.r).toBeLessThanOrEqual(w + 1);
         expect(x.t).toBeGreaterThanOrEqual(12); // room for the bank's mark
-        expect(x.b).toBeLessThanOrEqual(h - 142); // my hand
+        expect(x.b).toBeLessThanOrEqual(h - handRoom(h) + 4); // my hand
       }
       for (let i = 0; i < n; i++)
         for (let j = 0; j < i; j++) {
@@ -108,7 +109,7 @@ describe("layout", () => {
       const above = boxes.filter((x) => x.l < w / 2 + half && x.r > w / 2 - half).map((x) => x.b);
       expect(m.stock).toBeGreaterThanOrEqual(Math.max(0, ...above));
       expect(m.caption).toBeGreaterThan(m.stock + 40);
-      expect(h - 146 - m.caption).toBeGreaterThanOrEqual(88);
+      expect(h - handRoom(h) - m.caption).toBeGreaterThanOrEqual(88);
     }
     expect(seatSize(3)).toBe("lg");
     expect(seatSize(7)).toBe("sm");
@@ -128,12 +129,28 @@ describe("layout", () => {
     expect(opponentsOf(4, 2)).toEqual([3, 0, 1]);
   });
 
-  it("fans the hand symmetrically", () => {
-    for (let n = 1; n <= 9; n++) {
-      const cards = Array.from({ length: n }, (_, i) => fanCard(i, n));
+  it.each([
+    [360, 440],
+    [360, 600],
+    [412, 700],
+  ])("fans any hand symmetrically beside its total (%i × %i)", (w, h) => {
+    for (let n = 1; n <= 12; n++) {
+      const d = CARD_DIM[handSize(h, n)];
+      const cards = Array.from({ length: n }, (_, i) => fanCard(i, n, d.w, w));
       expect(cards[0].rotate).toBeCloseTo(-cards[n - 1].rotate);
       expect(cards[0].dx).toBeCloseTo(-cards[n - 1].dx);
-      expect(Math.abs(cards[0].dx)).toBeLessThanOrEqual(140);
+      const shift = fanShift(n, d.w, w);
+      for (const c of cards) {
+        // The leaning card's box.
+        const a = (Math.abs(c.rotate) * Math.PI) / 180;
+        const half = (d.w * Math.cos(a) + d.h * Math.sin(a)) / 2;
+        expect(w / 2 + shift + c.dx - half).toBeGreaterThanOrEqual(2);
+        expect(w / 2 + shift + c.dx + half).toBeLessThanOrEqual(w - 76); // the total: 60 px, 18 from the edge
+        // Above the buttons: the fan sits 16 px over them.
+        expect(c.dy + (d.w * Math.sin(a) + d.h * (Math.cos(a) - 1)) / 2).toBeLessThanOrEqual(16);
+        // Enough of every card shows its number.
+        if (n > 1 && n <= 9) expect(cards[1].dx - cards[0].dx).toBeGreaterThanOrEqual(d.w * 0.2);
+      }
     }
   });
 });

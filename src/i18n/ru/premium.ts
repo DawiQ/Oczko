@@ -163,7 +163,7 @@ export const premium: typeof pl.premium = {
       "felt.navy": { name: "Тёмно-синее", note: "спокойное" },
       "felt.walnut": { name: "Орех", note: "деревянная столешница" },
       "felt.graphite": { name: "Графит", note: "современное" },
-      "back.classic": { name: "Классическая", note: "синяя клетка" },
+      "back.classic": { name: "Классическая", note: "глазки на синем" },
       "back.copper": { name: "Медная", note: "" },
       "back.green": { name: "Зелёная", note: "" },
       "back.black": { name: "Чёрная", note: "" },

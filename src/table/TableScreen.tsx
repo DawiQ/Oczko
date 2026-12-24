@@ -27,7 +27,7 @@ import { playSound } from "../ui/sound";
 import { FuraStamp, PersianOverlay } from "./Effects";
 import { Hand } from "./Hand";
 import { hintFor, hintText, loadHints, saveHints, type HintId } from "./hints";
-import { isLow, middleOf, opponentsOf, seatSize, seatSpots, seatWidth } from "./layout";
+import { handRoom, handSize, isLow, middleOf, opponentsOf, seatSize, seatSpots, seatWidth } from "./layout";
 import { OpponentSeat, ScorePop } from "./OpponentSeat";
 import { MatchEndPanel, RoundEndPanel, ScoreBars } from "./RoundEnd";
 import { caption } from "./texts";
@@ -267,7 +267,7 @@ export function TableScreen({
           </View>
 
           {/* Under the stock: what is going on, and one panel (never over one another). */}
-          <View style={[s.middle, { top: middle.caption }]} pointerEvents="box-none">
+          <View style={[s.middle, { top: middle.caption, bottom: handRoom(felt.h) }]} pointerEvents="box-none">
             <Text style={s.caption} accessibilityLiveRegion="polite" numberOfLines={2} maxFontSizeMultiplier={1.4}>
               {line}
             </Text>
@@ -288,7 +288,7 @@ export function TableScreen({
           </View>
 
           <View style={s.handBox}>
-            <Hand cards={me.hand ?? []} value={snap.view.myValue} reduceMotion={reduceMotion} highlight={at21} />
+            <Hand cards={me.hand ?? []} value={snap.view.myValue} reduceMotion={reduceMotion} highlight={at21} size={handSize(felt.h, me.hand?.length)} />
             {me.status === "bust" && <FuraStamp key={`bust-${snap.roundNo}`} reduceMotion={reduceMotion} />}
           </View>
         </View>
@@ -401,7 +401,7 @@ const s = StyleSheet.create({
   stock: { position: "absolute", alignSelf: "center", width: 50, height: 72 },
   stockLow: { width: 34, height: 46 },
   stockCard: { position: "absolute" },
-  middle: { position: "absolute", left: 10, right: 10, bottom: 146, alignItems: "center", justifyContent: "space-between", gap: 6, zIndex: 30, elevation: 30 },
+  middle: { position: "absolute", left: 10, right: 10, alignItems: "center", justifyContent: "space-between", gap: 6, zIndex: 30, elevation: 30 },
   caption: { color: P.feltText, fontSize: 13, fontWeight: "600", backgroundColor: "rgba(0,0,0,0.32)", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, overflow: "hidden", textAlign: "center" },
   trainer: { alignSelf: "stretch" },
   tip: {

@@ -6,7 +6,7 @@ import { Animated, StyleSheet, Text, View } from "react-native";
 import type { SeatInfo } from "../game/TableGame";
 import { useStrings } from "../i18n";
 import { pl, type Strings } from "../i18n/pl";
-import { CardBack, CardFace } from "../ui/cards";
+import { CARD_DIM, CardBack, CardFace } from "../ui/cards";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
 import { Portrait } from "../ui/Portrait";
@@ -83,8 +83,8 @@ export function OpponentSeat({ seat, size, width, reduceMotion }: { seat: SeatIn
   const p = PORTRAIT_SIZE[size];
   const status = statusLabel(seat, str);
   const shown = seat.hand;
-  const faceMargin = cardMargin(shown?.length ?? 0, 30, width, size === "sm" ? 18 : 14);
-  const backMargin = cardMargin(seat.cards, 22, width, 13);
+  const faceMargin = cardMargin(shown?.length ?? 0, CARD_DIM.sm.w, width, 12);
+  const backMargin = cardMargin(seat.cards, CARD_DIM.xs.w, width, 13);
   return (
     <View style={[s.seat, { width }, size === "sm" && s.seatSm, seat.status === "bust" && s.dim]} accessible accessibilityLabel={seatA11y(seat, str)}>
       <View>
@@ -113,7 +113,7 @@ export function OpponentSeat({ seat, size, width, reduceMotion }: { seat: SeatIn
           ? shown.map((c, i) => (
               <View key={c} style={{ marginLeft: i ? faceMargin : 0 }}>
                 <FlipIn delay={i * 60} reduceMotion={reduceMotion}>
-                  <CardFace card={c} size="sm" />
+                  <CardFace card={c} size="sm" strip={shown.length > 1 ? CARD_DIM.sm.w + faceMargin : undefined} />
                 </FlipIn>
               </View>
             ))

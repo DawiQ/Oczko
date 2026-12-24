@@ -24,7 +24,6 @@ export function FuraStamp({ reduceMotion }: { reduceMotion: boolean }) {
   );
 }
 
-const RAYS = 14;
 const COLORS = ["#E8925A", "#7FD3E6", "#FF8FA3", "#6FCF97", "#B39DFF", "#F3EEE2", "#F0B44C"];
 
 /** Falling confetti (once). */
@@ -70,16 +69,19 @@ export function Confetti({ count = 28, reduceMotion }: { count?: number; reduceM
   );
 }
 
-/** "Perskie oczko!": rays, two aces flying in, the title; closes by itself. */
+/** "Perskie oczko!": two aces fly in and the second one winks (the name means
+ *  just that); the title; closes by itself. */
 export function PersianOverlay({ name, aces, onDone, reduceMotion }: { name: string | null; aces: Card[]; onDone: () => void; reduceMotion: boolean }) {
   const t = useStrings().table.effects;
   const enter = useState(() => new Animated.Value(reduceMotion ? 1 : 0))[0];
-  const spin = useState(() => new Animated.Value(0))[0];
+  // The wink: the shut eye over the open one (without motion: shut at once).
+  const wink = useState(() => new Animated.Value(reduceMotion ? 1 : 0))[0];
   useEffect(() => {
     const anims: Animated.CompositeAnimation[] = [];
     if (!reduceMotion) {
       anims.push(Animated.spring(enter, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }));
-      anims.push(Animated.loop(Animated.timing(spin, { toValue: 1, duration: 9000, easing: Easing.linear, useNativeDriver: true })));
+      const eye = (toValue: number, delay: number) => Animated.timing(wink, { toValue, delay, duration: 70, useNativeDriver: true });
+      anims.push(Animated.sequence([eye(1, 750), eye(0, 550)]));
       anims.forEach((a) => a.start());
     }
     const t = setTimeout(onDone, reduceMotion ? 1600 : 2300);
@@ -87,26 +89,26 @@ export function PersianOverlay({ name, aces, onDone, reduceMotion }: { name: str
       clearTimeout(t);
       anims.forEach((a) => a.stop());
     };
-  }, [enter, spin, onDone, reduceMotion]);
-  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  }, [enter, wink, onDone, reduceMotion]);
   const scale = enter.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] });
   return (
     <Pressable style={s.overlay} onPress={onDone} accessibilityViewIsModal accessibilityRole="alert" accessibilityLabel={t.persianA11y(name)}>
-      <Animated.View style={[s.rays, { transform: [{ rotate }] }]} pointerEvents="none">
-        {Array.from({ length: RAYS }, (_, i) => (
-          <View key={i} style={[s.ray, { transform: [{ rotate: `${(i * 180) / RAYS}deg` }] }]} />
-        ))}
-      </Animated.View>
       <Animated.View style={{ alignItems: "center", opacity: enter, transform: [{ scale }] }}>
         <View style={s.aces}>
           {aces.map((c, i) => (
-            <CardFace key={c} card={c} size="lg" style={{ transform: [{ rotate: i ? "10deg" : "-10deg" }, { translateX: i ? -8 : 8 }] }} />
+            <View key={c} style={{ transform: [{ rotate: i ? "4deg" : "-4deg" }] }}>
+              <CardFace card={c} size="xxl" />
+              {i === 1 && (
+                <Animated.View style={[StyleSheet.absoluteFill, { opacity: wink }]}>
+                  <CardFace card={c} size="xxl" wink />
+                </Animated.View>
+              )}
+            </View>
           ))}
         </View>
         <Text style={s.title}>{t.persianTitle}</Text>
         <Text style={s.sub}>{t.persianSub(name)}</Text>
       </Animated.View>
-      <Confetti reduceMotion={reduceMotion} />
     </Pressable>
   );
 }
@@ -125,10 +127,8 @@ const s = StyleSheet.create({
   },
   stampText: { color: P.danger, fontFamily: DISPLAY, fontSize: 34 },
   confetti: { position: "absolute", top: 0, width: 8, height: 14, borderRadius: 2 },
-  overlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(6,10,14,0.66)", alignItems: "center", justifyContent: "center", zIndex: 60, elevation: 60 },
-  rays: { position: "absolute", width: 560, height: 560, alignItems: "center", justifyContent: "center" },
-  ray: { position: "absolute", width: 560, height: 26, backgroundColor: "rgba(232,146,90,0.18)" },
-  aces: { flexDirection: "row", marginBottom: 18 },
-  title: { color: P.accent, fontFamily: DISPLAY, fontSize: 40, lineHeight: 42, textAlign: "center", transform: [{ rotate: "-4deg" }], textShadowColor: P.accentDark, textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0 },
-  sub: { color: P.feltText, fontSize: 14, fontWeight: "600", marginTop: 14, textAlign: "center", paddingHorizontal: 24 },
+  overlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(27,15,13,0.94)", alignItems: "center", justifyContent: "center", zIndex: 60, elevation: 60 },
+  aces: { flexDirection: "row", gap: 12, marginBottom: 26 },
+  title: { color: "#FCF6E9", fontFamily: DISPLAY, fontSize: 44, lineHeight: 48, textAlign: "center" },
+  sub: { color: "#F1DDBD", fontSize: 16, fontWeight: "600", marginTop: 14, textAlign: "center", paddingHorizontal: 24 },
 });

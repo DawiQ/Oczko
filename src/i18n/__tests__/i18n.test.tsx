@@ -1,6 +1,5 @@
 // The dictionaries and the choice of language.
 import fs from "fs";
-import path from "path";
 
 import { Animated, Text } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
@@ -164,7 +163,7 @@ function drawable(file: string): Set<number> {
 
 describe("the display font", () => {
   it("draws every letter of every language (one file: no change of font with the language)", () => {
-    const has = drawable(path.join(__dirname, "../../../assets/fonts/OczkoDisplay.ttf"));
+    const has = drawable(require.resolve("@expo-google-fonts/brygada-1918/700Bold/Brygada1918_700Bold.ttf"));
     const letters = (x: unknown): string =>
       typeof x === "string" ? x : typeof x === "function" ? String(x) : typeof x === "object" && x !== null ? Object.values(x).map(letters).join("") : "";
     for (const lang of LANGS) {

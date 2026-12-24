@@ -1,15 +1,15 @@
 // My hand: a fan of face-up cards with the total beside it. A new card flies
 // in from the stock and turns over.
 import { useEffect, useState } from "react";
-import { Animated, StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import type { Card } from "../engine/cards";
 import type { HandValue } from "../engine/score";
 import { useStrings } from "../i18n";
-import { CardFace } from "../ui/cards";
+import { CARD_DIM, CardFace } from "../ui/cards";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
-import { fanCard } from "./layout";
+import { fanCard, fanShift } from "./layout";
 
 function FlyIn({ children, reduceMotion, animate }: { children: React.ReactNode; reduceMotion: boolean; animate: boolean }) {
   const v = useState(() => new Animated.Value(animate && !reduceMotion ? 0 : 1))[0];
@@ -23,21 +23,36 @@ function FlyIn({ children, reduceMotion, animate }: { children: React.ReactNode;
   return <Animated.View style={{ opacity: v, transform: [{ translateY }, { scale }, { scaleX }] }}>{children}</Animated.View>;
 }
 
-export function Hand({ cards, value, reduceMotion, highlight }: { cards: Card[]; value: HandValue; reduceMotion: boolean; highlight?: boolean }) {
+export function Hand({
+  cards,
+  value,
+  reduceMotion,
+  highlight,
+  size = "lg",
+}: {
+  cards: Card[];
+  value: HandValue;
+  reduceMotion: boolean;
+  highlight?: boolean;
+  /** The cards' size (`handSize` of the felt). */
+  size?: "xl" | "lg";
+}) {
   // Cards present at the first render (a resumed game) do not fly in.
   const initial = useState(() => new Set(cards))[0];
   const str = useStrings();
   const t = str.table.myHand;
   const n = cards.length;
+  const d = CARD_DIM[size];
+  const { width } = useWindowDimensions();
   return (
-    <View style={s.wrap} pointerEvents="none">
-      <View style={s.fan} accessible accessibilityLabel={t.label(value)}>
+    <View style={[s.wrap, { height: d.h + 36 }]} pointerEvents="none">
+      <View style={[s.fan, { width: d.w, height: d.h + 24, left: fanShift(n, d.w, width) }]} accessible accessibilityLabel={t.label(value)}>
         {cards.map((c, i) => {
-          const f = fanCard(i, n);
+          const f = fanCard(i, n, d.w, width);
           return (
             <View key={c} style={[s.card, { transform: [{ translateX: f.dx }, { translateY: f.dy }, { rotate: `${f.rotate}deg` }] }]}>
               <FlyIn reduceMotion={reduceMotion} animate={!initial.has(c)}>
-                <CardFace card={c} size="lg" highlight={highlight} />
+                <CardFace card={c} size={size} highlight={highlight} />
               </FlyIn>
             </View>
           );
@@ -56,8 +71,8 @@ export function Hand({ cards, value, reduceMotion, highlight }: { cards: Card[];
 }
 
 const s = StyleSheet.create({
-  wrap: { height: 132, width: "100%", alignItems: "center", justifyContent: "flex-end" },
-  fan: { width: 66, height: 120, alignItems: "center", justifyContent: "flex-end" },
+  wrap: { width: "100%", alignItems: "center", justifyContent: "flex-end" },
+  fan: { alignItems: "center", justifyContent: "flex-end" },
   card: { position: "absolute", bottom: 6 },
   total: {
     position: "absolute",

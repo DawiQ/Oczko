@@ -27,6 +27,8 @@ TypeScript. Gra na punkty, bez obstawiania: wygrana runda = +1 punkt.
 | 17 | Talia 36 kart, „bank dobiera do 17”, zestaw Очко | gotowe |
 | 18 | Pontoon (pontoon, pięć kart) | gotowe |
 | 19 | Zestaw Huszonegyes (Węgry) | gotowe |
+| 20 | Nowy wygląd: własne karty, mrugający as, czcionka Brygada 1918 | gotowe |
+| 21–23 | Nowy wygląd: postacie, stół i zeszyt, lobby jako stół (`PLAN.md` §14) | zaplanowane |
 
 ## Uruchomienie
 
@@ -46,11 +48,10 @@ npm start               # serwer Metro dla dev clienta
 | `npm run tournament` | kalibracja poziomów botów → `docs/BOTS.md`, `src/ai/calibration.ts` |
 | `npm run stats` | statystyki reguł z symulacji → `docs/STATS.md` |
 | `npm run screenshots` | zrzuty do sklepu 1080×1920 PL/EN (`tools/render-screenshots.js`, ekrany z `store/screenshots/src/`) |
-| `npm run art` | ikona, adaptive icon, splash, grafiki sklepu, ikony, sukno, bandy, portrety (`tools/render-*.js`, Chromium przez Playwright) |
+| `npm run art` | ikona, adaptive icon, splash, grafiki sklepu, ikony, sukno, bandy, portrety, karty (`tools/render-*.js`, Chromium przez Playwright) |
 | `node build.js` | build: menu (APK / AAB / iOS przez Xcode lub EAS); `--aab`, `--install`, `--clean`, `--ios --team …`, `--ios --eas` |
 | `npx tsx tools/find-tutorial-seed.ts` | szuka ziarna samouczka (sprawdzane testem) |
 | `npm run sounds` | syntetyzuje dźwięki (`tools/render-sounds.py`, numpy) |
-| `npm run font` | czcionka nagłówków: Fraunces + cyrylica z Literaty (`tools/build-font.py`, fonttools) |
 
 ## Architektura
 
@@ -125,8 +126,9 @@ src/storage/stats.ts    statystyki (oczko.stats.v1), czyste reduktory, aktualiza
 src/storage/kv.ts       KV (AsyncStorage / pamięć), readJSON z walidatorem (zły JSON → null), kolejka zapisów,
                         updater: odczyt–zmiana–zapis po kolei; nieudany odczyt nigdy nie nadpisuje danych
 src/ui/                 paleta (akcent Miedź), Button3D, BottomSheet, Dialog (useConfirm), Header,
-                        Portrait, CardFace/CardBack, plural, haptyka, czcionka Fraunces, ikony
-tools/                  render-art.js (ikona, adaptive icon, splash), render-game-art.js (ikony)
+                        Portrait, CardFace/CardBack (cards.tsx + cardArt.ts), haptyka, czcionka, ikony
+tools/                  render-art.js (ikona, adaptive icon, splash), render-game-art.js (ikony, portrety),
+                        render-cards.js (figury, asy, kolory, rewersy → assets/cards)
 ```
 
 - „Wstecz” na Androidzie: ekran → zakładka, z której go otwarto; zakładka
@@ -139,13 +141,26 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
   `assets/adaptive-icon-bg.png`. Splash: ciemne tło aplikacji, te same asy
   z miedzianą plakietką i napis „Oczko”, w okręgu Androida 12+.
 
+## Karty
+
+- Własne, w stylu drzeworytu: król z sumiastym wąsem, dama w wianku i koralach,
+  walet w rogatywce z pawim piórem; as ma oko i przy „Perskim oczku!” mruga.
+- `tools/render-cards.js` rysuje tylko obrazki (każdy w dwóch rozmiarach);
+  `src/ui/cards.tsx` składa z nich kartę w jednostkach 200 × 290. Litery to
+  tekst (W/D/K, J/Q/K, В/Д/К), a kolory są barwione tuszem talii, więc każda
+  talia Pro i każdy język działa na tych samych plikach.
+- Rozmiary: xxl (perskie oczko), xl / lg (moja ręka na wysokim / niskim
+  suknie, `handSize`), md (talia), sm (ręce w rzędzie — sam duży indeks),
+  xs (zakryte karty rywali).
+- Rewersy Pro: oczka, gwiazdy haftem krzyżykowym, cerata w kratkę.
+
 ## Stół
 
 - Rywale na łuku nad stołem (od mojej lewej), mniejsze portrety przy 6–7
   rywalach; ich karty zakryte do odsłonięcia (ujawniona fura od razu).
 - Na koniec rundy ręce odsłaniają się po kolei, potem panel z wynikiem.
 - Stemple „Fura!” i „Perskie oczko!” są rysowane w kodzie (`src/table/Effects.tsx`,
-  tekst Fraunces + `Animated`), więc skalują się bez bitmap; portrety, sukno,
+  tekst w czcionce nagłówków + `Animated`), więc skalują się bez bitmap; portrety, sukno,
   bandy, ikony i grafiki sklepu — z `tools/render-*.js`.
 - „Dobieram” i „Starczy” wyglądają tak samo, dopóki nic nie przemawia za
   jednym z nich (21, trener, samouczek).
@@ -221,11 +236,9 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
 - Języki: polski, angielski, niemiecki, czeski, słowacki, węgierski,
   ukraiński, rosyjski i jedna wersja łacińska dla Bośni, Chorwacji,
   Czarnogóry i Serbii („sh”; telefony bs/hr/sr/cnr).
-- Czcionka nagłówków: jeden plik dla wszystkich języków
-  (`assets/fonts/OczkoDisplay.ttf`): Fraunces z cyrylicą z Literaty, budowany
-  przez `npm run font` (`tools/build-font.py`), więc zmiana języka nie wymaga
-  restartu. Obie na licencji SIL OFL 1.1 — jej tekst z informacją o prawach
-  autorskich jest w aplikacji (Zasady → „Licencje czcionek”,
+- Czcionka nagłówków i kart: Brygada 1918 Bold (`@expo-google-fonts/brygada-1918`,
+  SIL OFL 1.1) — jeden plik z łacinką i cyrylicą dla wszystkich języków. Tekst
+  licencji jest w aplikacji (Zasady → „Licencje czcionek”,
   `src/info/licenses.ts`). Słownik pojęć: `docs/i18n/GLOSSARY.md`
   (Draw / Stay, Bust!, Two aces!; Noch eine / Genug, Überkauft!, Feuer!).
 - `App.languages.test.tsx` — cała aplikacja w każdym języku (lobby, partia do

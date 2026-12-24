@@ -109,9 +109,9 @@ export function LooksScreen({ onBack }: { onBack: () => void }) {
                     <Felt look={st.felt} resizeMode="cover" />
                   </View>
                 ) : l.kind === "back" ? (
-                  <CardBack size="sm" back={st.back} />
+                  <CardBack size="md" back={st.back} />
                 ) : (
-                  <CardFace card={cardOf(14, 0)} size="sm" deck={st.deck} />
+                  <CardFace card={cardOf(12, 1)} size="md" deck={st.deck} />
                 )}
               </View>
               <Text style={s.itemName} numberOfLines={1}>
@@ -156,7 +156,7 @@ const s = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, padding: 16 },
   item: { width: "31%", flexGrow: 1, maxWidth: "33%", alignItems: "center", gap: 6, borderRadius: 16, borderWidth: 1, borderColor: P.line, backgroundColor: P.surface, paddingVertical: 12, paddingHorizontal: 6 },
   itemOn: { borderWidth: 2, borderColor: P.accent },
-  thumb: { height: 60, alignItems: "center", justifyContent: "center" },
+  thumb: { height: 72, alignItems: "center", justifyContent: "center" },
   feltThumb: { width: 60, height: 44, borderRadius: 10, overflow: "hidden" },
   itemName: { color: P.text, fontSize: 13, fontWeight: "700" },
   itemNote: { color: P.muted, fontSize: 11 },

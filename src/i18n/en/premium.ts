@@ -165,7 +165,7 @@ export const premium: typeof pl.premium = {
       "felt.navy": { name: "Navy", note: "calm" },
       "felt.walnut": { name: "Walnut", note: "wooden tabletop" },
       "felt.graphite": { name: "Graphite", note: "modern" },
-      "back.classic": { name: "Classic", note: "blue check" },
+      "back.classic": { name: "Classic", note: "little eyes on blue" },
       "back.copper": { name: "Copper", note: "" },
       "back.green": { name: "Green", note: "" },
       "back.black": { name: "Black", note: "" },

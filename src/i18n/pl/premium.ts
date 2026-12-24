@@ -163,7 +163,7 @@ export const premium = {
       "felt.navy": { name: "Granatowe", note: "spokojne" },
       "felt.walnut": { name: "Orzech", note: "drewniany blat" },
       "felt.graphite": { name: "Grafit", note: "nowoczesne" },
-      "back.classic": { name: "Klasyczny", note: "niebieski w kratkę" },
+      "back.classic": { name: "Klasyczny", note: "niebieski w oczka" },
       "back.copper": { name: "Miedziany", note: "" },
       "back.green": { name: "Zielony", note: "" },
       "back.black": { name: "Czarny", note: "" },

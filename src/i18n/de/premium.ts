@@ -165,7 +165,7 @@ export const premium: typeof pl.premium = {
       "felt.navy": { name: "Marineblau", note: "ruhig" },
       "felt.walnut": { name: "Nussbaum", note: "Tischplatte aus Holz" },
       "felt.graphite": { name: "Graphit", note: "modern" },
-      "back.classic": { name: "Klassisch", note: "blau kariert" },
+      "back.classic": { name: "Klassisch", note: "kleine Augen auf Blau" },
       "back.copper": { name: "Kupfer", note: "" },
       "back.green": { name: "Grün", note: "" },
       "back.black": { name: "Schwarz", note: "" },

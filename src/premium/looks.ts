@@ -2,6 +2,7 @@
 // rest is Oczko Pro (or a 24 h trial for a rewarded ad). Home tables only:
 // cloth and wood, no lettering. Names and notes: the dictionary, by id.
 import { pl, type Strings } from "../i18n/pl";
+import type { BackPattern } from "../ui/cardArt";
 
 export type LookKind = "deck" | "felt" | "back";
 
@@ -28,22 +29,26 @@ export interface FeltLook {
 export interface BackLook {
   id: string;
   kind: "back";
-  /** null: the classic printed back. */
-  color: string | null;
+  color: string;
+  /** The printed pattern (little eyes, cross-stitch stars, a checked tablecloth). */
+  pattern: BackPattern;
+  /** The paper's edge. */
   frame: string;
 }
 
 export type Look = DeckLook | FeltLook | BackLook;
 
-const RED = "#C8352C";
-const BLACK = "#1B232C";
+const RED = "#C2392B";
+const BLACK = "#1E1A18";
+const PAPER = "#FCF6E9";
+const EDGE = "#D9CBB0";
 
 export const DECKS: DeckLook[] = [
-  { id: "deck.classic", kind: "deck", face: "#FBF7EE", line: "#E4DCCB", ink: [RED, RED, BLACK, BLACK] },
-  { id: "deck.four", kind: "deck", face: "#FBF7EE", line: "#E4DCCB", ink: [RED, "#2D6FD2", "#1E7A45", BLACK] },
+  { id: "deck.classic", kind: "deck", face: PAPER, line: EDGE, ink: [RED, RED, BLACK, BLACK] },
+  { id: "deck.four", kind: "deck", face: PAPER, line: EDGE, ink: [RED, "#2460A7", "#24704A", BLACK] },
   { id: "deck.large", kind: "deck", face: "#FFFFFF", line: "#D9DDE2", ink: [RED, RED, BLACK, BLACK], sans: true, scale: 1.18 },
-  { id: "deck.gold", kind: "deck", face: "#F7EFD9", line: "#C9A24A", ink: ["#A3312A", "#A3312A", "#3A2A14", "#3A2A14"] },
-  { id: "deck.night", kind: "deck", face: "#1F2933", line: "#3A4A5C", ink: ["#FF8A80", "#FF8A80", "#E6EDF3", "#E6EDF3"] },
+  { id: "deck.gold", kind: "deck", face: "#F3E4C1", line: "#C08A2A", ink: ["#9E2F26", "#9E2F26", "#3A2A14", "#3A2A14"] },
+  { id: "deck.night", kind: "deck", face: "#26201C", line: "#5A4C40", ink: ["#F0806F", "#F0806F", "#F3E7D3", "#F3E7D3"] },
 ];
 
 export const FELTS: FeltLook[] = [
@@ -55,11 +60,11 @@ export const FELTS: FeltLook[] = [
 ];
 
 export const BACKS: BackLook[] = [
-  { id: "back.classic", kind: "back", color: null, frame: "#F3EEE2" },
-  { id: "back.copper", kind: "back", color: "#A85E2E", frame: "#FBF7EE" },
-  { id: "back.green", kind: "back", color: "#1E5C45", frame: "#FBF7EE" },
-  { id: "back.black", kind: "back", color: "#1B232C", frame: "#C9A24A" },
-  { id: "back.gold", kind: "back", color: "#8A6A1F", frame: "#FBF7EE" },
+  { id: "back.classic", kind: "back", color: "#28507C", pattern: "eyes", frame: PAPER },
+  { id: "back.copper", kind: "back", color: "#A9562C", pattern: "check", frame: PAPER },
+  { id: "back.green", kind: "back", color: "#2F6B4C", pattern: "stars", frame: PAPER },
+  { id: "back.black", kind: "back", color: BLACK, pattern: "eyes", frame: "#E0A136" },
+  { id: "back.gold", kind: "back", color: "#A8761F", pattern: "stars", frame: PAPER },
 ];
 
 export const FREE_LOOKS: ReadonlySet<string> = new Set(["deck.classic", "felt.green", "back.classic"]);

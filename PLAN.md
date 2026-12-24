@@ -775,3 +775,38 @@ same reguły, nie zestaw.
 - Pontoon (Etap 18): krzywa progów rośnie do 17–18 (jak w Oczku); poziomy od
   Heli w górę rosną, Kuba i Witek w granicach szumu (36,6% / 36,1%). Bank
   wygrywa 57% pojedynków (`docs/STATS.md`). Postacie bez zmian.
+
+---
+
+## 14. Nowy wygląd: domowy stół — decyzje i etapy
+
+Makieta (zaakceptowana 24.12.2026): `docs/mockups/oczko-stol.html`. Zastępuje
+wygląd z §0 (akcent Miedź, granat) etap po etapie; do końca Etapu 23 stary
+i nowy styl są obok siebie.
+
+| Decyzja | Wartość |
+|---|---|
+| Styl rysunków | drzeworyt: gruby kontur, płaskie kolory; strój krakowski, haft, zeszyt w kratkę |
+| Kolory | zieleń obrusu, czerwień `#C2392B`, ochra `#E0A136`, papier `#FCF6E9`, tusz `#1E1A18` |
+| Czcionka | Brygada 1918 Bold (OFL, łacinka i cyrylica) zamiast Fraunces |
+| Ekran „Nowa gra” | znika — skład, tryb i długość ustawia się przy stole w lobby |
+| Odzywki | 7 na postać, we wszystkich 9 językach; przegląd rodzimych użytkowników |
+| Miny | tylko po tym, co widać na stole; ukryta fura bez reakcji do odsłonięcia |
+| Wyglądy Pro | rysowane od nowa: rewersy (Etap 20), obrusy (Etap 22) |
+
+### Etap 20 — Karty i czcionka ✅
+- Figury, asy z okiem, kolory i rewersy z `tools/render-cards.js`; prawdziwy
+  układ symboli; duże karty w ręce; mrugający as przy „Perskim oczku!”.
+- Brygada 1918 w całej aplikacji.
+
+### Etap 21 — Postacie
+- Osiem postaci z pięcioma minami, odzywki w dymkach (przełącznik „Odzywki
+  rywali”), zasady reakcji z makiety; test: mina i dymek nie zdradzają kart.
+
+### Etap 22 — Stół i zeszyt
+- Rywale za stołem, obrus z haftem, wyniki i punkty (kreski) w zeszycie,
+  nowa paleta w całej aplikacji (profil, zasady, Pro), obrusy Pro.
+
+### Etap 23 — Lobby jako stół
+- Lobby = stół przed rozdaniem, bez ekranu „Nowa gra”; logo z okiem, ikona,
+  splash, grafiki i zrzuty do sklepu w nowym stylu.

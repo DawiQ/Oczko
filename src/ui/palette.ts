@@ -18,11 +18,7 @@ export const P = {
   /** The darker base under accent buttons. */
   accentDark: "#A85E2E",
   onAccent: "#1E0F06",
-  card: "#FBF7EE",
-  cardLine: "#E4DCCB",
-  red: "#C8352C",
   black: "#1B232C",
-  back: "#2D5B8A",
   ok: "#6FCF97",
   danger: "#FF8A80",
   dangerBg: "#3A1D22",
