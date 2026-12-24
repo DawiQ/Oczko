@@ -456,6 +456,7 @@ Pełna checklista: `store/RELEASE.md`. W skrócie:
   `docs/mockups/oczko-pro.html` — paywall, limit dzienny, wygląd,
   `docs/mockups/oczko-stol.html` — propozycja nowego wyglądu: własne karty, postacie
   z minami i odzywkami, lobby jako stół (grywalna, czeka na akceptację).
+- `docs/MONETYZACJA.md` — przegląd monetyzacji (24.12.2026): sposób zarabiania i kod
 - `docs/AUDYT.md` — audyt kodu i interfejsu (23.12.2026): lista problemów z priorytetami
   i stanem napraw.
 - `docs/STATS.md`, `docs/BOTS.md` — pomiary (`npm run stats`, `npm run tournament`).
