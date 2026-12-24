@@ -4,15 +4,15 @@
 //
 // Without a provider (isolated component tests) everything is unlocked.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { AppState, StyleSheet, View } from "react-native";
 
 import { readJSON, writeJSON, type KV } from "../storage/kv";
 import { covered } from "../ui/a11y";
-import { adMobAds, noAds, type AdsApi } from "./ads";
+import { adMobAds, noAds, type AdsApi, type PrivacyResult } from "./ads";
 import { isFreeLook } from "./looks";
 import { PaywallScreen } from "./PaywallScreen";
 import { RedeemScreen } from "./RedeemScreen";
-import { noStore, revenueCatStore, type CodeFlow, type Plan, type ProStatus, type PurchaseResult, type StoreApi } from "./store";
+import { noStore, revenueCatStore, type CodeFlow, type ManageResult, type Plan, type ProStatus, type PurchaseResult, type StoreApi } from "./store";
 import {
   analysesLeft,
   bigTablesLeft,
@@ -21,6 +21,7 @@ import {
   hintsLeft,
   looksLikeWallet,
   mergeWallets,
+  nextMidnight,
   rollover,
   spend as spendFrom,
   trialEnds,
@@ -46,8 +47,9 @@ export interface Premium {
   bigTablesLeft: number;
   /** Use one (false: nothing left — show the limit). Pro always true. */
   spend(kind: Spendable): boolean;
-  /** Show a rewarded ad and grant the reward; resolves whether it was granted. */
-  watchAd(reward: Reward): Promise<boolean>;
+  /** Show a rewarded ad and grant the reward; resolves whether it was granted.
+   *  Screens use `useRewardedAd`, which aborts it when the player leaves. */
+  watchAd(reward: Reward, signal?: AbortSignal): Promise<boolean>;
   lookUnlocked(id: string): boolean;
   /** End of a look's 24 h trial (null: no trial running). */
   lookTrialEnds(id: string): number | null;
@@ -55,7 +57,8 @@ export interface Premium {
   plans(): Promise<Plan[]>;
   purchase(planId: string): Promise<PurchaseResult>;
   restore(): Promise<boolean>;
-  manage(): Promise<void>;
+  /** The store's subscription settings ("none": nothing to manage there). */
+  manage(): Promise<ManageResult>;
   /** How promo codes are redeemed here ("none": not in this build). */
   codeFlow: CodeFlow;
   /** The "Mam kod" screen. */
@@ -64,8 +67,8 @@ export interface Premium {
   redeem(code: string | null): Promise<boolean>;
   /** Ask the store again; Pro follows the answer. Throws when offline. */
   syncPurchases(): Promise<ProStatus>;
-  /** False when the consent form is not required here. */
-  privacyOptions(): Promise<boolean>;
+  /** The ads' consent form, to change the choice. */
+  privacyOptions(): Promise<PrivacyResult>;
 }
 
 const UNLIMITED: Premium = {
@@ -83,12 +86,12 @@ const UNLIMITED: Premium = {
   plans: async () => [],
   purchase: async () => "error",
   restore: async () => false,
-  manage: async () => {},
+  manage: async () => "none",
   codeFlow: "none",
   showRedeem: () => {},
   redeem: async () => false,
   syncPurchases: async () => ({ active: true, expires: null, renews: false }),
-  privacyOptions: async () => false,
+  privacyOptions: async () => "notRequired",
 };
 
 const PremiumContext = createContext<Premium>(UNLIMITED);
@@ -170,6 +173,20 @@ export function PremiumProvider({
     return w;
   }, [now, save]);
 
+  // A new day while the app stays open or waits in the background: today's
+  // allowances start over without a restart.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (st) => {
+      if (st === "active") current();
+    });
+    return () => sub?.remove();
+  }, [current]);
+  useEffect(() => {
+    // A moment later: a timer that fires early would find the old day.
+    const t = setTimeout(current, nextMidnight(now()) - now() + 500);
+    return () => clearTimeout(t);
+  }, [wallet.day, now, current]);
+
   const value = useMemo<Premium>(() => {
     const w = rollover(wallet, now());
     return {
@@ -185,9 +202,9 @@ export function PremiumProvider({
         if (next !== walletRef.current) save(next);
         return true;
       },
-      watchAd: async (reward) => {
+      watchAd: async (reward, signal) => {
         if (!ads.available) return false;
-        const ok = await ads.showRewarded().catch(() => false);
+        const ok = await ads.showRewarded(signal).catch(() => false);
         if (ok) save(grant(current(), reward, now()));
         return ok;
       },

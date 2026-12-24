@@ -60,7 +60,7 @@ jest.mock("react-native-purchases", () => ({
   __esModule: true,
   default: {
     configure() {},
-    getCustomerInfo: async () => ({ entitlements: { active: {} } }),
+    getCustomerInfo: async () => ({ entitlements: { active: {} }, activeSubscriptions: [] }),
     getOfferings: async () => ({ current: null }),
     purchasePackage: async () => ({ customerInfo: { entitlements: { active: {} } } }),
     restorePurchases: async () => ({ entitlements: { active: {} } }),
@@ -70,18 +70,22 @@ jest.mock("react-native-purchases", () => ({
     invalidateCustomerInfoCache: async () => {},
     addCustomerInfoUpdateListener() {},
     removeCustomerInfoUpdateListener() {},
+    checkTrialOrIntroductoryPriceEligibility: async () => ({}),
   },
   PACKAGE_TYPE: { ANNUAL: "ANNUAL", LIFETIME: "LIFETIME" },
+  PURCHASES_ERROR_CODE: { PURCHASE_CANCELLED_ERROR: "1", PRODUCT_ALREADY_PURCHASED_ERROR: "6", PAYMENT_PENDING_ERROR: "20" },
+  INTRO_ELIGIBILITY_STATUS: { INTRO_ELIGIBILITY_STATUS_UNKNOWN: 0, INTRO_ELIGIBILITY_STATUS_INELIGIBLE: 1, INTRO_ELIGIBILITY_STATUS_ELIGIBLE: 2 },
 }));
 jest.mock("react-native-google-mobile-ads", () => ({
   __esModule: true,
   default: () => ({ initialize: async () => [] }),
   AdsConsent: {
-    gatherConsent: async () => ({ canRequestAds: false }),
+    requestInfoUpdate: async () => ({ status: "NOT_REQUIRED", canRequestAds: false, privacyOptionsRequirementStatus: "NOT_REQUIRED" }),
+    loadAndShowConsentFormIfRequired: async () => ({ status: "NOT_REQUIRED", canRequestAds: false }),
     getUserChoices: async () => ({ selectPersonalisedAds: false }),
     showPrivacyOptionsForm: async () => ({}),
-    getConsentInfo: async () => ({ canRequestAds: false, privacyOptionsRequirementStatus: "NOT_REQUIRED" }),
   },
+  AdsConsentStatus: { UNKNOWN: "UNKNOWN", REQUIRED: "REQUIRED", NOT_REQUIRED: "NOT_REQUIRED", OBTAINED: "OBTAINED" },
   AdsConsentPrivacyOptionsRequirementStatus: { REQUIRED: "REQUIRED", NOT_REQUIRED: "NOT_REQUIRED", UNKNOWN: "UNKNOWN" },
   RewardedAd: { createForAdRequest: () => ({ addAdEventListener: () => () => {}, load() {}, show: async () => {} }) },
   RewardedAdEventType: { LOADED: "rewarded_loaded", EARNED_REWARD: "rewarded_earned_reward" },

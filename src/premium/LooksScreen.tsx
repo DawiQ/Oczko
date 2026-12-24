@@ -18,6 +18,7 @@ import { ProTag } from "./LimitSheet";
 import { BACKS, DECKS, FELTS, isFreeLook, lookById, lookText, type Look, type LookChoice, type LookKind } from "./looks";
 import { useLooks } from "./LooksProvider";
 import { usePremium } from "./PremiumProvider";
+import { useRewardedAd } from "./useRewardedAd";
 
 const TABS: { kind: LookKind; items: Look[] }[] = [
   { kind: "deck", items: DECKS },
@@ -40,27 +41,21 @@ export function LooksScreen({ onBack }: { onBack: () => void }) {
   const [tab, setTab] = useState<LookKind>("deck");
   // What the preview shows: the looks in use, plus the one being looked at.
   const [preview, setPreview] = useState<LookChoice>(effective);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // Going back or looking at another one drops an ad that is still loading.
+  const { busy, failed, watch, cancel } = useRewardedAd();
   const shown = styleOf(preview);
   const current = preview[tab];
   const currentLook = lookById(current);
   const locked = !premium.lookUnlocked(current);
 
   const pick = (l: Look) => {
-    setFailed(false);
+    cancel();
     const next = { ...preview, [l.kind]: l.id };
     setPreview(next);
     if (premium.lookUnlocked(l.id)) setChoice({ ...effective, [l.kind]: l.id });
   };
   const tryIt = async () => {
-    if (busy) return;
-    setBusy(true);
-    setFailed(false);
-    const ok = await premium.watchAd({ kind: "look", id: current });
-    setBusy(false);
-    if (ok) setChoice({ ...effective, [tab]: current });
-    else setFailed(true);
+    if (await watch({ kind: "look", id: current })) setChoice({ ...effective, [tab]: current });
   };
 
   return (
@@ -128,7 +123,14 @@ export function LooksScreen({ onBack }: { onBack: () => void }) {
             {premium.adsAvailable && (
               <Button3D tone="plain" style={{ flex: 1 }} label={busy ? str.premium.wait : t.tryIt} disabled={busy} onPress={tryIt} />
             )}
-            <Button3D style={{ flex: 1 }} label={t.allInPro} onPress={() => premium.showPaywall("looks")} />
+            <Button3D
+              style={{ flex: 1 }}
+              label={t.allInPro}
+              onPress={() => {
+                cancel();
+                premium.showPaywall("looks");
+              }}
+            />
           </View>
         </View>
       )}

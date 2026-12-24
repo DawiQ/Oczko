@@ -46,10 +46,13 @@ export const app: typeof pl.app = {
     hintsSub: (left: number) => `Left today: ${left}. More for an ad or with Oczko Pro`,
     pro: "Oczko Pro",
     proActive: "Active — manage subscription",
+    proNoSub: "Active — there is no subscription to manage",
     proSub: "Unlimited coach and analysis, big tables, looks",
     code: "I have a code",
     codeSub: "Oczko Pro promo code",
     adsPrivacy: "Ad privacy",
     adsPrivacySub: "Ad consent (EU)",
+    adsPrivacyNone: "There is nothing to set here in your country",
+    adsPrivacyFailed: "Couldn't open the form. Check your connection and try again.",
   },
 };

@@ -45,10 +45,13 @@ export const app = {
     hintsSub: (left: number) => `Dziś zostało: ${left}. Więcej za reklamę albo w Oczko Pro`,
     pro: "Oczko Pro",
     proActive: "Aktywne — zarządzaj subskrypcją",
+    proNoSub: "Aktywne — nie ma subskrypcji do zarządzania",
     proSub: "Trener i analiza bez limitu, duże stoły, wygląd",
     code: "Mam kod",
     codeSub: "Kod promocyjny Oczko Pro",
     adsPrivacy: "Prywatność reklam",
     adsPrivacySub: "Zgody na reklamy (UE)",
+    adsPrivacyNone: "W Twoim kraju nie ma tu nic do ustawienia",
+    adsPrivacyFailed: "Nie udało się otworzyć formularza. Sprawdź internet i spróbuj ponownie.",
   },
 };

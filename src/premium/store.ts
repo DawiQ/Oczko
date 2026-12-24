@@ -2,7 +2,13 @@
 // packages the chosen offering holds (subscriptions of any period, a one-time
 // purchase), behind a small interface the app (and the tests) use. No product
 // is named here.
-import Purchases, { type CustomerInfo, type PurchasesOfferings, type PurchasesPackage } from "react-native-purchases";
+import Purchases, {
+  INTRO_ELIGIBILITY_STATUS,
+  PURCHASES_ERROR_CODE,
+  type CustomerInfo,
+  type PurchasesOfferings,
+  type PurchasesPackage,
+} from "react-native-purchases";
 
 import { Linking, Platform } from "react-native";
 
@@ -24,6 +30,9 @@ export const playRedeemUrl = (code: string) => `https://play.google.com/redeem?c
 /** "pending": paid, but the store has not confirmed it yet (e.g. a cash
  *  payment); Pro turns on by itself when it does (onChange). */
 export type PurchaseResult = "ok" | "pending" | "cancelled" | "error";
+
+/** "none": no subscription on this account (Oczko Pro for good, or a code). */
+export type ManageResult = "opened" | "none" | "failed";
 
 /** Oczko Pro on the store account: active, until when (null: for good, or not
  *  known), and whether the store renews it then. */
@@ -52,7 +61,7 @@ export interface StoreApi {
   /** Restore earlier purchases; resolves whether Pro is active. */
   restore(): Promise<boolean>;
   /** The store's subscription settings. */
-  manage(): Promise<void>;
+  manage(): Promise<ManageResult>;
   /** Called when the purchase state changes (renewal, refund, another device). */
   onChange(fn: (pro: boolean) => void): () => void;
 }
@@ -66,7 +75,8 @@ export function isoDays(iso: string | null | undefined): number | null {
   return days > 0 ? days : null;
 }
 
-export function planOf(p: PurchasesPackage): Plan {
+/** `trialOffered`: false when the store will not give this account the trial. */
+export function planOf(p: PurchasesPackage, trialOffered = true): Plan {
   const prod = p.product;
   const intro = prod.introPrice;
   const trial =
@@ -77,7 +87,7 @@ export function planOf(p: PurchasesPackage): Plan {
     id: p.identifier,
     kind: planKind(String(p.packageType), prod.subscriptionPeriod, String(prod.productCategory) === "NON_SUBSCRIPTION"),
     price: prod.priceString,
-    trialDays: trial,
+    trialDays: trialOffered ? trial : null,
   };
 }
 
@@ -91,9 +101,23 @@ export const noStore: StoreApi = {
   plans: async () => [],
   purchase: async () => "error",
   restore: async () => false,
-  manage: async () => {},
+  manage: async () => "none",
   onChange: () => () => {},
 };
+
+/** App Store: the products whose introductory offer this account may still use.
+ *  StoreKit lists the offer for everybody, also for those who had it; anything
+ *  but a clear yes counts as no, so that no free trial is promised in vain. */
+async function introEligible(packages: PurchasesPackage[]): Promise<Set<string>> {
+  const ids = packages.filter((p) => p.product.introPrice).map((p) => p.product.identifier);
+  if (!ids.length) return new Set();
+  try {
+    const by = await Purchases.checkTrialOrIntroductoryPriceEligibility(ids);
+    return new Set(ids.filter((id) => by[id]?.status === INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE));
+  } catch {
+    return new Set();
+  }
+}
 
 /** The offering to sell: the one named in app.json, else RevenueCat's current one. */
 export function pickOffering(all: Pick<PurchasesOfferings, "all" | "current">, id: string): PurchasesPackage[] {
@@ -138,7 +162,10 @@ export function revenueCatStore(): StoreApi {
     },
     plans: async () => {
       packages = pickOffering(await Purchases.getOfferings(), offering);
-      return packages.map(planOf);
+      // Google Play lists only the offers this account may use.
+      if (android) return packages.map((p) => planOf(p));
+      const eligible = await introEligible(packages);
+      return packages.map((p) => planOf(p, eligible.has(p.product.identifier)));
     },
     purchase: async (planId) => {
       const pkg = packages.find((p) => p.identifier === planId);
@@ -147,12 +174,28 @@ export function revenueCatStore(): StoreApi {
         const { customerInfo } = await Purchases.purchasePackage(pkg);
         return active(customerInfo) ? "ok" : "pending";
       } catch (e) {
-        return (e as { userCancelled?: boolean }).userCancelled ? "cancelled" : "error";
+        const { code, userCancelled } = e as { code?: string; userCancelled?: boolean };
+        if (userCancelled) return "cancelled";
+        // A cash or otherwise delayed payment comes as an error too.
+        if (code === PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR) return "pending";
+        // Bought before (another install or device): give it back.
+        if (code === PURCHASES_ERROR_CODE.PRODUCT_ALREADY_PURCHASED_ERROR)
+          return Purchases.restorePurchases().then(
+            (info) => (active(info) ? "ok" : "error"),
+            () => "error"
+          );
+        return "error";
       }
     },
     restore: async () => active(await Purchases.restorePurchases()),
     manage: async () => {
-      await Purchases.showManageSubscriptions();
+      try {
+        if (!(await Purchases.getCustomerInfo()).activeSubscriptions.length) return "none";
+        await Purchases.showManageSubscriptions();
+        return "opened";
+      } catch {
+        return "failed";
+      }
     },
     onChange: (fn) => {
       const listener = (info: CustomerInfo) => fn(active(info));

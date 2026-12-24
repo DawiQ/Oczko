@@ -47,10 +47,13 @@ export const app: typeof pl.app = {
     hintsSub: (left: number) => `Сьогодні залишилося: ${left}. Більше — за рекламу або в Oczko Pro`,
     pro: "Oczko Pro",
     proActive: "Активно — керувати підпискою",
+    proNoSub: "Активно — немає підписки, якою треба керувати",
     proSub: "Тренер і аналіз без ліміту, великі столи, вигляд",
     code: "Маю код",
     codeSub: "Промокод Oczko Pro",
     adsPrivacy: "Приватність реклами",
     adsPrivacySub: "Згоди на рекламу (ЄС)",
+    adsPrivacyNone: "У твоїй країні тут нічого налаштовувати",
+    adsPrivacyFailed: "Не вдалося відкрити форму. Перевір інтернет і спробуй ще раз.",
   },
 };

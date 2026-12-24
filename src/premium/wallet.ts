@@ -40,6 +40,12 @@ export function localDay(now: number): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** When the next local day begins (days with a clock change included). */
+export function nextMidnight(now: number): number {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+}
+
 export const emptyWallet = (now: number): Wallet => ({
   v: 1,
   day: localDay(now),

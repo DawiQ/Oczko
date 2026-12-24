@@ -41,7 +41,8 @@ export function ReplayScreen({
   onBack,
   onAnalysed,
   evaluate,
-  spendAnalysis = () => true,
+  analysesLeft = Infinity,
+  spendAnalysis,
   onAnalyseLocked,
 }: {
   record: HistoryRecord;
@@ -49,8 +50,11 @@ export function ReplayScreen({
   /** The record with its analysis (to be saved). */
   onAnalysed: (r: HistoryRecord) => void;
   evaluate: (view: SeatView, seed: number) => Promise<Evaluation | null>;
-  /** Uses up one analysis (a free player's daily limit); false: none left. */
-  spendAnalysis?: () => boolean;
+  /** Analyses left today (a free player's daily limit). */
+  analysesLeft?: number;
+  /** Uses up one: called once the analysis is there, so that an interrupted
+   *  one costs nothing. */
+  spendAnalysis?: () => void;
   onAnalyseLocked?: () => void;
 }) {
   const str = useStrings();
@@ -86,11 +90,12 @@ export function ReplayScreen({
   const mine = f.index !== null && f.decision?.seat === record.me ? analysis?.find((a) => a.index === f.index) : undefined;
 
   const runAnalysis = async () => {
-    if (!spendAnalysis()) return onAnalyseLocked?.();
+    if (analysesLeft <= 0) return onAnalyseLocked?.();
     setBusy(true);
     try {
       const a = await analyze(record, frames, evaluate);
       if (a) {
+        spendAnalysis?.();
         setAnalysis(a);
         onAnalysed({ ...record, analysis: a });
       }

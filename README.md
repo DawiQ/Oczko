@@ -261,6 +261,13 @@ tools/                  render-art.js (ikona, adaptive icon, splash), render-gam
   Rodzaj planu wg typu pakietu (tygodniowy, miesięczny, 2/3/6 miesięcy,
   roczny, dożywotni; pakiet „Custom” — wg okresu produktu), cena i okres
   próbny ze sklepu (`src/premium/plans.ts`).
+- Limity odnawiają się o północy także w otwartej aplikacji i po powrocie
+  do niej. Analiza zużywa limit dopiero, gdy jest gotowa.
+- Reklama, która wczytuje się po wyjściu z propozycji (zamknięte okno,
+  „wstecz”, ekran Pro), jest porzucana (`useRewardedAd.ts`). Zgoda (UMP) jest
+  czytana na nowo po zmianie; poza EOG brak zgody nie jest odmową.
+- Zakup: płatność oczekująca (np. gotówką) → „sklep potwierdza”, produkt już
+  kupiony → przywrócenie; na iPhonie okres próbny tylko dla uprawnionych.
 - Konfiguracja właściciela: `store/RELEASE.md` (RevenueCat, AdMob,
   **blokada kategorii „Gambling & Betting” i „Social Casino”**, UMP).
   Bez kluczy aplikacja działa: zakupy niedostępne, reklam brak.
@@ -408,7 +415,9 @@ nie pasuje do modelu, po kilkunastu próbkach przestaje być wymuszany.
   ekrany: gospodarz z botem, gość po kodzie, obaj przy stole.
 - `src/premium/__tests__` — portfel (limity, reklama +1, północ, scalanie,
   walidacja), provider z fałszywym sklepem i reklamami (zakup, kody,
-  synchronizacja, bez providera — bez ograniczeń); w `App.render.test.tsx`
+  synchronizacja, nowy dzień, porzucona reklama, bez providera — bez
+  ograniczeń), adaptery RevenueCat i AdMob na atrapach SDK (`store.test.ts`,
+  `ads.test.ts`); w `App.render.test.tsx`
   limity: duży stół raz dziennie, podpowiedzi trenera.
 - `src/onboarding/__tests__`, `src/newgame/__tests__`, `src/storage/__tests__/prefs.test.ts`
   — ziarno samouczka, nowa gra (limity, wybory), opisy reguł, walidatory.

@@ -63,9 +63,12 @@
 - [ ] Wi‑Fi: 2 telefony (Android + iOS) — lista stołów (mDNS), kod, QR,
       wyjście z sieci i powrót, „Starczy” po 30 s.
 - [ ] Oczko Pro: zakup w sandboxie (roczny z okresem próbnym, dożywotni),
-      „Przywróć zakupy”, kod promocyjny.
+      „Przywróć zakupy”, kod promocyjny; karta testowa „slow test card”
+      (płatność oczekująca: „Sklep jeszcze potwierdza…”, potem Pro samo).
 - [ ] Reklama z nagrodą (testowa jednostka w buildzie deweloperskim):
-      formularz zgód w EOG, nagroda po obejrzeniu, brak reklam w trakcie rundy.
+      formularz zgód w EOG, nagroda po obejrzeniu, brak reklam w trakcie rundy;
+      „Obejrzyj reklamę” i od razu „Może później” → reklama się nie pojawia;
+      zmiana zgody w „Prywatności reklam” działa bez restartu.
 - [ ] TalkBack / VoiceOver: komunikaty rundy, etykiety kart, przyciski ≥ 44 px.
 - [ ] „Ogranicz ruch” — animacje bez ruchu.
 

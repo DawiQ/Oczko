@@ -20,7 +20,8 @@ zakupu.
 Reklamy wyświetla Google AdMob — wyłącznie gdy sam o nią poprosisz (np. po
 dodatkową podpowiedź), nigdy w trakcie rundy. W EOG, Wielkiej Brytanii
 i Szwajcarii najpierw pytamy o zgodę (formularz Google); bez zgody reklamy
-są niespersonalizowane. Zgodę zmienisz w Ustawieniach → „Prywatność
+są niespersonalizowane. W pozostałych krajach reklamy mogą być
+spersonalizowane. Zgodę zmienisz w Ustawieniach → „Prywatność
 reklam”. Kategorie reklam hazardowych są zablokowane.
 
 ## Gra ze znajomymi przez Wi‑Fi

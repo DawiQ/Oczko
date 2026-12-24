@@ -11,6 +11,7 @@ import {
   localDay,
   looksLikeWallet,
   mergeWallets,
+  nextMidnight,
   rollover,
   spend,
   THEME_TRIAL_MS,
@@ -60,6 +61,13 @@ describe("wallet", () => {
     expect(hintsLeft(next, false)).toBe(FREE_HINTS);
     expect(trialEnds(next, "felt.navy", DAY2)).toBe(DAY1 + THEME_TRIAL_MS);
     expect(Object.keys(rollover(w, DAY1 + THEME_TRIAL_MS + 1).trials)).toEqual([]);
+  });
+
+  it("knows when the next day begins", () => {
+    expect(nextMidnight(DAY1)).toBe(new Date(2026, 10, 18).getTime());
+    expect(nextMidnight(DAY1_LATE)).toBe(new Date(2026, 10, 18).getTime());
+    expect(nextMidnight(new Date(2026, 11, 31, 12, 0).getTime())).toBe(new Date(2027, 0, 1).getTime());
+    expect(localDay(nextMidnight(DAY1) - 1)).toBe(localDay(DAY1));
   });
 
   it("merges two states of the same day: most used, most earned", () => {

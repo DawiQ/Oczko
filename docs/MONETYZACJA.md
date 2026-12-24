@@ -2,8 +2,15 @@
 
 Zakres: sposób zarabiania (ceny, zawartość Pro, limity, reklamy) i kod
 (`src/premium/`, wywołania w `App.tsx`, `src/trainer/`, `src/history/`,
-`src/lan/`). Wersja aplikacji 1.0.5. W kodzie nic nie zmieniono. Zakupów
-i reklam nie sprawdzono na telefonie ani w prawdziwym sklepie.
+`src/lan/`). Wersja aplikacji 1.0.5. Zakupów i reklam nie sprawdzono na
+telefonie ani w prawdziwym sklepie.
+
+**Stan napraw (24.12.2026):** punkty 1–4, 6, 7, 9, 10 i 12–16 naprawione,
+z testami. Miejsca w kodzie dotyczą wersji sprzed napraw. Otwarte:
+- 5 — ocena treści reklam (MA → PG): decyzja właściciela;
+- 8 i 11 — razem z nowym ekranem zakupu, po makiecie;
+- 17 — adres kontaktowy wpisuje właściciel;
+- propozycje A–G — do decyzji.
 
 Dowód: **U** — potwierdzone uruchomieniem (atrapy sklepu i reklam),
 **K** — wynika z kodu, **Z** — zasady lub dane zewnętrzne (źródła na końcu).
@@ -14,8 +21,8 @@ Model jest uczciwy i pasuje do gry: pełna gra za darmo, Pro niczego nie
 zmienia między ludźmi, reklamy tylko na żądanie. Zarobi jednak mało, bo
 najlepszy produkt („na zawsze”) nie jest domyślny, reklama jest ukryta tam,
 gdzie jest potrzebna, a wyglądów, które łatwo pokazać, paywall nie pokazuje.
-Kod jest dobrze podzielony, ale ma błędy, które blokują darmowe limity,
-gubią zakupy i psują reklamy (punkty 1–5).
+Kod jest dobrze podzielony, ale miał błędy, które blokowały darmowe limity,
+gubiły zakupy i psuły reklamy (punkty 1–4).
 
 ## Sposób zarabiania
 
@@ -93,10 +100,11 @@ jeszcze nieskonfigurowany).
 
 ## Proponowana kolejność
 
-1. Błędy 1–4, 6 i 7 razem z testami adapterów (12).
+1. ~~Błędy 1–4, 6 i 7 razem z testami adapterów (12)~~ — zrobione, razem
+   z 9, 10 i 13–16.
 2. Paywall: A, D, E oraz 8, 10 i 11 — po akceptacji makiety HTML.
 3. Reklamy: 5, B i C; pomiar paywalla (F).
-4. Przed App Store: 9 i klucz RevenueCat dla iOS.
+4. Przed App Store: klucz RevenueCat dla iOS.
 
 ## Źródła
 

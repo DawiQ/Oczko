@@ -1,7 +1,7 @@
 // "Oczko Pro": what it gives, the plans from the store (in the offering's
 // order set in RevenueCat; the one with a free trial picked first), buy, restore. Opened from wherever a limit is reached;
 // the headline says what the player was after.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -25,19 +25,19 @@ export function PaywallScreen({ reason, onClose }: { reason: PaywallReason; onCl
   const [note, setNote] = useState<string | null>(null);
   const links = monetizationLinks();
 
+  const alive = useRef(true);
+  const { storeAvailable, plans: fetchPlans } = premium;
+  const load = useCallback(async () => {
+    const list = await fetchPlans().catch(() => []);
+    if (!alive.current) return;
+    setPlans(list);
+    setPicked(defaultPlan(list)?.id ?? null);
+  }, [fetchPlans]);
   useEffect(() => {
-    if (!premium.storeAvailable) return;
-    let alive = true;
-    premium
-      .plans()
-      .then((list) => {
-        if (!alive) return;
-        setPlans(list);
-        setPicked(defaultPlan(list)?.id ?? null);
-      })
-      .catch(() => alive && setPlans([]));
+    alive.current = true;
+    if (storeAvailable) void load();
     return () => {
-      alive = false;
+      alive.current = false;
     };
     // once per opening
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -103,8 +103,19 @@ export function PaywallScreen({ reason, onClose }: { reason: PaywallReason; onCl
         ) : plans === null ? (
           <ActivityIndicator color={P.accent} style={{ marginTop: 20 }} />
         ) : plans.length === 0 ? (
-          <View style={s.info}>
-            <Text style={s.infoText}>{t.noPrices}</Text>
+          <View style={[s.info, { gap: 12 }]}>
+            <Text style={s.infoText} accessibilityLiveRegion="polite">
+              {t.noPrices}
+            </Text>
+            <Button3D
+              tone="plain"
+              testID="prices-retry"
+              label={str.premium.redeem.retry}
+              onPress={() => {
+                setPlans(null);
+                void load();
+              }}
+            />
           </View>
         ) : (
           <View style={{ gap: 10, marginTop: 6 }} accessibilityRole="radiogroup" accessibilityLabel={t.plan}>

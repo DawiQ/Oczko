@@ -220,6 +220,32 @@ describe("history screens", () => {
     expect(onAnalysed).toHaveBeenCalled();
     expect(textOf(r)).toContain("Twoje decyzje:");
   });
+
+  it("charges for an analysis only when it is there, and none are left: the offer", async () => {
+    const rec = await playedRecord({ ...DEFAULT_RULES, target: 2 });
+    const spend = jest.fn();
+    const locked = jest.fn();
+    const show = async (left: number, result: Evaluation | null) => {
+      let r!: ReactTestRenderer;
+      await act(async () => {
+        r = create(
+          <ReplayScreen record={rec} onBack={jest.fn()} onAnalysed={jest.fn()} evaluate={async () => result} analysesLeft={left} spendAnalysis={spend} onAnalyseLocked={locked} />
+        );
+      });
+      await act(async () => button(r, "Analizuj moje decyzje").props.onPress());
+      return r;
+    };
+    const done = { winIfStand: 0.5, winIfHit: 0.5 } as Evaluation;
+    // Interrupted (another analysis took the evaluator over): free, may be repeated.
+    expect(button(await show(1, null), "Analizuj moje decyzje")).toBeDefined();
+    expect(spend).not.toHaveBeenCalled();
+    await show(1, done);
+    expect(spend).toHaveBeenCalledTimes(1);
+    expect(locked).not.toHaveBeenCalled();
+    expect(textOf(await show(0, done))).not.toContain("Twoje decyzje:");
+    expect(locked).toHaveBeenCalledTimes(1);
+    expect(spend).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("replay edge cases", () => {

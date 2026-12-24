@@ -48,10 +48,13 @@ export const app: typeof pl.app = {
     hintsSub: (left: number) => `Dnes zostáva: ${left}. Viac za reklamu alebo v Oczko Pro`,
     pro: "Oczko Pro",
     proActive: "Aktívne — spravovať predplatné",
+    proNoSub: "Aktívne — nie je žiadne predplatné na správu",
     proSub: "Tréner a analýza bez limitu, veľké stoly, vzhľad",
     code: "Mám kód",
     codeSub: "Propagačný kód Oczko Pro",
     adsPrivacy: "Súkromie pri reklamách",
     adsPrivacySub: "Súhlasy s reklamami (EÚ)",
+    adsPrivacyNone: "V tvojej krajine tu nie je čo nastavovať",
+    adsPrivacyFailed: "Formulár sa nepodarilo otvoriť. Skontroluj internet a skús to znova.",
   },
 };

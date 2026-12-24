@@ -1,6 +1,5 @@
 // A limit was reached (today's hints, an analysis, a big table...): get more
 // for a rewarded ad (when ads are on), go for Oczko Pro, or carry on without.
-import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useStrings } from "../i18n";
@@ -8,6 +7,7 @@ import { BottomSheet } from "../ui/BottomSheet";
 import { DISPLAY } from "../ui/fonts";
 import { P } from "../ui/palette";
 import { usePremium, type PaywallReason } from "./PremiumProvider";
+import { useRewardedAd } from "./useRewardedAd";
 import type { Reward } from "./wallet";
 
 export function LimitSheet({
@@ -34,25 +34,23 @@ export function LimitSheet({
 }) {
   const premium = usePremium();
   const str = useStrings();
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { busy, failed, watch: watchAd, cancel } = useRewardedAd();
   const watch = async () => {
-    if (!ad || busy) return;
-    setBusy(true);
-    setFailed(false);
-    const ok = await premium.watchAd(ad.reward);
-    setBusy(false);
-    if (ok) {
-      onClose();
-      onGranted?.();
-    } else setFailed(true);
+    if (!ad || !(await watchAd(ad.reward))) return;
+    onClose();
+    onGranted?.();
+  };
+  // Left before the ad came: it must not pop up later.
+  const leave = () => {
+    cancel();
+    onClose();
   };
   const showAd = !!ad && premium.adsAvailable;
   return (
     <BottomSheet
       snapPoints={[showAd ? 410 : 330]}
       dimFrom={0}
-      onClose={onClose}
+      onClose={leave}
       accessibilityLabel={title}
       header={<Text style={s.title}>{title}</Text>}
     >
@@ -68,7 +66,7 @@ export function LimitSheet({
       )}
       <Pressable
         onPress={() => {
-          onClose();
+          leave();
           premium.showPaywall(reason);
         }}
         style={s.pro}
@@ -82,7 +80,7 @@ export function LimitSheet({
           <Text style={s.badgeText}>{str.premium.tag}</Text>
         </View>
       </Pressable>
-      <Pressable onPress={onClose} style={s.dismiss} accessibilityRole="button">
+      <Pressable onPress={leave} style={s.dismiss} accessibilityRole="button">
         <Text style={s.dismissText}>{dismissLabel ?? str.premium.limit.later}</Text>
       </Pressable>
     </BottomSheet>

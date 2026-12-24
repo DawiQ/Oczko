@@ -46,10 +46,13 @@ export const app: typeof pl.app = {
     hintsSub: (left: number) => `Danas je preostalo: ${left}. Više uz reklamu ili s Oczko Pro`,
     pro: "Oczko Pro",
     proActive: "Aktivno — upravljaj pretplatom",
+    proNoSub: "Aktivno — nema pretplate za upravljanje",
     proSub: "Trener i analiza bez ograničenja, veliki stolovi, izgled",
     code: "Imam kod",
     codeSub: "Promotivni kod za Oczko Pro",
     adsPrivacy: "Privatnost reklama",
     adsPrivacySub: "Pristanak na reklame (EU)",
+    adsPrivacyNone: "U tvojoj zemlji ovdje nema što podesiti",
+    adsPrivacyFailed: "Obrazac nije moguće otvoriti. Provjeri internet i pokušaj opet.",
   },
 };

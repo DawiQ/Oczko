@@ -424,7 +424,8 @@ function Root({ kv, pace, decide, sleep, lanDeps, onLang }: AppProps & { kv: KV;
           record={screen.record}
           onBack={back}
           evaluate={evaluateForAnalysis}
-          spendAnalysis={() => premium.spend("analysis")}
+          analysesLeft={premium.analysesLeft}
+          spendAnalysis={() => void premium.spend("analysis")}
           onAnalyseLocked={() => setLimit("analysis")}
           onAnalysed={(rec) => {
             void updateRecord(kv, rec).then((h) => h && setHistory(h));
@@ -583,7 +584,21 @@ function Limit({ kind, onClose }: { kind: LimitKind; onClose: () => void }) {
 /** Settings rows of Oczko Pro, looks, ads' privacy and codes. */
 function SettingsExtra({ hintsLeft, onLooks, onMoreHints }: { hintsLeft: number; onLooks: () => void; onMoreHints: () => void }) {
   const premium = usePremium();
-  const t = useStrings().app.extra;
+  const str = useStrings();
+  const t = str.app.extra;
+  // What came of a tap that opened nothing (shown instead of the row's note).
+  const [note, setNote] = useState<{ row: "pro" | "ads"; text: string } | null>(null);
+  const noteOf = (r: "pro" | "ads") => (note?.row === r ? note.text : null);
+  const manage = async () => {
+    setNote(null);
+    const r = await premium.manage().catch(() => "failed" as const);
+    if (r !== "opened") setNote({ row: "pro", text: r === "none" ? t.proNoSub : str.premium.redeem.openFailed });
+  };
+  const adsPrivacy = async () => {
+    setNote(null);
+    const r = await premium.privacyOptions().catch(() => "failed" as const);
+    if (r !== "shown") setNote({ row: "ads", text: r === "notRequired" ? t.adsPrivacyNone : t.adsPrivacyFailed });
+  };
   const row = (label: string, sub: string, onPress: () => void) => (
     <Pressable
       key={label}
@@ -594,16 +609,18 @@ function SettingsExtra({ hintsLeft, onLooks, onMoreHints }: { hintsLeft: number;
       style={{ minHeight: 56, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: P.line }}
     >
       <Text style={{ color: P.text, fontFamily: DISPLAY, fontSize: 17 }}>{label}</Text>
-      <Text style={{ color: P.muted, fontSize: 13, marginTop: 1 }}>{sub}</Text>
+      <Text style={{ color: P.muted, fontSize: 13, marginTop: 1 }} accessibilityLiveRegion={note?.text === sub ? "polite" : "none"}>
+        {sub}
+      </Text>
     </Pressable>
   );
   return (
     <>
       {row(t.looks, t.looksSub, onLooks)}
       {!premium.pro && Number.isFinite(hintsLeft) && row(t.hints, t.hintsSub(hintsLeft), onMoreHints)}
-      {premium.pro ? row(t.pro, t.proActive, () => void premium.manage()) : row(t.pro, t.proSub, () => premium.showPaywall("profile"))}
+      {premium.pro ? row(t.pro, noteOf("pro") ?? t.proActive, () => void manage()) : row(t.pro, t.proSub, () => premium.showPaywall("profile"))}
       {premium.codeFlow !== "none" && row(t.code, t.codeSub, () => premium.showRedeem())}
-      {premium.adsAvailable && row(t.adsPrivacy, t.adsPrivacySub, () => void premium.privacyOptions())}
+      {premium.adsAvailable && row(t.adsPrivacy, noteOf("ads") ?? t.adsPrivacySub, () => void adsPrivacy())}
     </>
   );
 }

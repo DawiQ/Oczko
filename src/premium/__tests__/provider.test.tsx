@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { AppState, Text } from "react-native";
 
 import { memoryKV } from "../../storage/kv";
 import type { AdsApi } from "../ads";
+import { LimitSheet } from "../LimitSheet";
 import { PremiumProvider, usePremium, type Premium } from "../PremiumProvider";
 import type { StoreApi } from "../store";
 import { FREE_HINTS, AD_BONUS } from "../wallet";
@@ -39,7 +41,7 @@ function fakeStore(pro = false): StoreApi & { set(p: boolean): void; redeemed: (
       return "ok";
     },
     restore: async () => active,
-    manage: async () => {},
+    manage: async () => "none",
     onChange: (fn) => {
       listener = fn;
       return () => (listener = null);
@@ -70,9 +72,13 @@ function quietStore(): StoreApi & { set(p: boolean): void; redeemed: (string | n
   };
 }
 
-const ads = (ok: boolean): AdsApi => ({ available: true, showRewarded: async () => ok, privacyOptions: async () => false });
+const ads = (ok: boolean): AdsApi => ({ available: true, showRewarded: async () => ok, privacyOptions: async () => "notRequired" });
 
-async function mount(store: StoreApi, ad: AdsApi) {
+// Everything mounted goes away after its test (the provider waits for midnight).
+const mounted: ReactTestRenderer[] = [];
+afterEach(() => act(() => mounted.splice(0).forEach((r) => r.unmount())));
+
+async function mount(store: StoreApi, ad: AdsApi, { now, extra }: { now?: () => number; extra?: ReactNode } = {}) {
   const kv = memoryKV();
   let premium!: Premium;
   const Probe = () => {
@@ -82,11 +88,13 @@ async function mount(store: StoreApi, ad: AdsApi) {
   let r!: ReactTestRenderer;
   act(() => {
     r = create(
-      <PremiumProvider kv={kv} store={store} ads={ad}>
+      <PremiumProvider kv={kv} store={store} ads={ad} now={now}>
         <Probe />
+        {extra}
       </PremiumProvider>
     );
   });
+  mounted.push(r);
   await flush();
   return { r, get: () => premium, kv };
 }
@@ -190,6 +198,87 @@ describe("PremiumProvider", () => {
     await flush();
     expect(calls).toBe(2);
     expect(texts(r)).toContain("Brak połączenia");
+  });
+
+  describe("a new day while the app stays open", () => {
+    const evening = new Date(2026, 11, 24, 23, 0).getTime();
+    const useUp = (get: () => Premium) => {
+      for (let i = 0; i < FREE_HINTS; i++) act(() => void get().spend("hint"));
+      act(() => void get().spend("bigTable"));
+      expect([get().hintsLeft, get().bigTablesLeft]).toEqual([0, 0]);
+    };
+
+    it("gives the allowances back at midnight", async () => {
+      jest.useFakeTimers();
+      try {
+        let t = evening;
+        const { get } = await mount(fakeStore(), ads(true), { now: () => t });
+        useUp(get);
+        t += 59 * 60_000;
+        act(() => void jest.advanceTimersByTime(59 * 60_000));
+        expect(get().hintsLeft).toBe(0);
+        t += 2 * 60_000;
+        act(() => void jest.advanceTimersByTime(2 * 60_000));
+        expect([get().hintsLeft, get().bigTablesLeft]).toEqual([FREE_HINTS, 1]);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("gives them back when the app returns the next morning", async () => {
+      const handlers: ((s: string) => void)[] = [];
+      const spy = jest.spyOn(AppState, "addEventListener").mockImplementation((_t, h) => {
+        handlers.push(h as (s: string) => void);
+        return { remove() {} } as never;
+      });
+      let t = evening;
+      const { get } = await mount(fakeStore(), ads(true), { now: () => t });
+      useUp(get);
+      t += 10 * 3600_000;
+      act(() => handlers.forEach((h) => h("active")));
+      expect([get().hintsLeft, get().bigTablesLeft]).toEqual([FREE_HINTS, 1]);
+      spy.mockRestore();
+    });
+  });
+
+  it("drops an ad that is still loading when its sheet is closed", async () => {
+    let signal: AbortSignal | undefined;
+    let answer!: (ok: boolean) => void;
+    const slow: AdsApi = {
+      ...ads(true),
+      showRewarded: (s) => {
+        signal = s;
+        return new Promise((resolve) => (answer = resolve));
+      },
+    };
+    const onClose = jest.fn();
+    const sheet = <LimitSheet title="T" text="t" reason="hints" proLabel="P" ad={{ label: "+1", reward: { kind: "hints" } }} onClose={onClose} />;
+    const { r, get } = await mount(fakeStore(), slow, { extra: sheet });
+    const press = (what: string) =>
+      r.root.findAll((n) => typeof n.props.onPress === "function" && (n.props.accessibilityLabel === what || n.findAll((m) => m.props.children === what).length > 0)).pop()!.props.onPress();
+    await act(async () => void press("Obejrzyj reklamę: +1"));
+    expect(signal?.aborted).toBe(false);
+    act(() => press("Może później"));
+    expect(signal?.aborted).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await act(async () => answer(false));
+    expect(get().hintsLeft).toBe(FREE_HINTS);
+  });
+
+  it("loads the prices again after a failure", async () => {
+    const store = fakeStore();
+    const good = store.plans;
+    store.plans = async () => {
+      throw new Error("offline");
+    };
+    const { r, get } = await mount(store, ads(true));
+    act(() => get().showPaywall("hints"));
+    await flush();
+    expect(texts(r)).toContain("Nie udało się pobrać cen ze sklepu");
+    store.plans = good;
+    act(() => byId(r, "prices-retry").props.onPress());
+    await flush();
+    expect(texts(r)).toContain("Wypróbuj 7 dni za darmo");
   });
 
   it("is unlimited without a provider", () => {

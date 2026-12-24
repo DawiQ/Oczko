@@ -5,6 +5,7 @@ import mobileAds, {
   AdEventType,
   AdsConsent,
   AdsConsentPrivacyOptionsRequirementStatus,
+  AdsConsentStatus,
   RewardedAd,
   RewardedAdEventType,
   TestIds,
@@ -12,47 +13,57 @@ import mobileAds, {
 
 import { monetizationConfig } from "./config";
 
+/** The privacy options form: "notRequired" outside the EEA / UK / Switzerland. */
+export type PrivacyResult = "shown" | "notRequired" | "failed";
+
 export interface AdsApi {
   readonly available: boolean;
-  /** Show one rewarded ad; resolves true once the reward is earned. */
-  showRewarded(): Promise<boolean>;
-  /** The privacy options form (to change the consent later); false when it
-   *  is not required here (outside the EEA / UK / Switzerland). */
-  privacyOptions(): Promise<boolean>;
+  /** Show one rewarded ad; resolves true once the reward is earned. Aborting
+   *  `signal` (the player left the offer) before the ad is on the screen
+   *  drops it: nothing may pop up later, e.g. during a round. */
+  showRewarded(signal?: AbortSignal): Promise<boolean>;
+  /** The consent form again, to change what was chosen. */
+  privacyOptions(): Promise<PrivacyResult>;
 }
 
 export const noAds: AdsApi = {
   available: false,
   showRewarded: async () => false,
-  privacyOptions: async () => false,
+  privacyOptions: async () => "notRequired",
 };
 
-const LOAD_TIMEOUT_MS = 15_000;
+export const LOAD_TIMEOUT_MS = 15_000;
 
 export function adMobAds(): AdsApi {
   const configured = monetizationConfig().rewardedUnit;
   const unit = __DEV__ ? TestIds.REWARDED : configured;
   if (!unit) return noAds;
-  let ready: Promise<{ personalised: boolean; allowed: boolean }> | null = null;
-  const init = () =>
-    (ready ??= (async () => {
-      try {
-        const info = await AdsConsent.gatherConsent();
-        if (!info.canRequestAds) return { personalised: false, allowed: false };
-        await mobileAds().initialize();
-        const choices = await AdsConsent.getUserChoices().catch(() => null);
-        return { personalised: !!choices?.selectPersonalisedAds, allowed: true };
-      } catch {
-        ready = null; // try again next time
-        return { personalised: false, allowed: false };
-      }
-    })());
+  // The consent settled in this session. Only a consent that lets ads run is
+  // remembered: a refused, unfinished or changed one is asked about again.
+  let consent: { nonPersonalised: boolean } | null = null;
+  const settle = async (signal?: AbortSignal) => {
+    if (consent) return consent;
+    try {
+      await AdsConsent.requestInfoUpdate();
+      if (signal?.aborted) return null;
+      const info = await AdsConsent.loadAndShowConsentFormIfRequired();
+      if (!info.canRequestAds) return null;
+      await mobileAds().initialize();
+      // Where no consent is required there are no choices to read either
+      // (which is not a refusal).
+      const nonPersonalised =
+        info.status !== AdsConsentStatus.NOT_REQUIRED && !(await AdsConsent.getUserChoices().catch(() => null))?.selectPersonalisedAds;
+      return (consent = { nonPersonalised });
+    } catch {
+      return null;
+    }
+  };
   return {
     available: true,
-    showRewarded: async () => {
-      const { personalised, allowed } = await init();
-      if (!allowed) return false;
-      const ad = RewardedAd.createForAdRequest(unit, { requestNonPersonalizedAdsOnly: !personalised });
+    showRewarded: async (signal) => {
+      const c = await settle(signal);
+      if (!c || signal?.aborted) return false;
+      const ad = RewardedAd.createForAdRequest(unit, { requestNonPersonalizedAdsOnly: c.nonPersonalised });
       return new Promise<boolean>((resolve) => {
         let earned = false;
         let done = false;
@@ -61,33 +72,43 @@ export function adMobAds(): AdsApi {
           if (done) return;
           done = true;
           clearTimeout(timer);
+          signal?.removeEventListener("abort", drop);
           subs.forEach((u) => u());
           resolve(ok);
         };
-        const timer = setTimeout(() => finish(false), LOAD_TIMEOUT_MS);
+        const drop = () => finish(false);
+        const timer = setTimeout(drop, LOAD_TIMEOUT_MS);
+        signal?.addEventListener("abort", drop);
         subs.push(
           ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
+            if (done) return;
+            // On the screen from now on: neither the timeout nor leaving the
+            // offer may take the reward away.
             clearTimeout(timer);
-            ad.show().catch(() => finish(false));
+            signal?.removeEventListener("abort", drop);
+            ad.show().catch(drop);
           }),
           ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
             earned = true;
           }),
           ad.addAdEventListener(AdEventType.CLOSED, () => finish(earned)),
-          ad.addAdEventListener(AdEventType.ERROR, () => finish(false))
+          ad.addAdEventListener(AdEventType.ERROR, drop)
         );
         ad.load();
       });
     },
     privacyOptions: async () => {
       try {
-        await init();
-        const info = await AdsConsent.getConsentInfo();
-        if (info.privacyOptionsRequirementStatus !== AdsConsentPrivacyOptionsRequirementStatus.REQUIRED) return false;
-        await AdsConsent.showPrivacyOptionsForm();
-        return true;
+        const info = await AdsConsent.requestInfoUpdate();
+        // Never asked yet: the first form, else the one to change the choice.
+        if (info.status === AdsConsentStatus.REQUIRED) await AdsConsent.loadAndShowConsentFormIfRequired();
+        else if (info.privacyOptionsRequirementStatus === AdsConsentPrivacyOptionsRequirementStatus.REQUIRED) await AdsConsent.showPrivacyOptionsForm();
+        else return "notRequired";
+        return "shown";
       } catch {
-        return false;
+        return "failed";
+      } finally {
+        consent = null; // read the new choice before the next ad
       }
     },
   };

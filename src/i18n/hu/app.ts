@@ -48,10 +48,13 @@ export const app: typeof pl.app = {
     hintsSub: (left: number) => `Mára maradt: ${left}. Továbbiak reklámért vagy az Oczko Pro csomaggal`,
     pro: "Oczko Pro",
     proActive: "Aktív — előfizetés kezelése",
+    proNoSub: "Aktív — nincs kezelendő előfizetés",
     proSub: "Korlátlan edző és elemzés, nagy asztalok, megjelenés",
     code: "Van kódom",
     codeSub: "Oczko Pro promóciós kód",
     adsPrivacy: "Reklámok és adatvédelem",
     adsPrivacySub: "Hozzájárulás a reklámokhoz (EU)",
+    adsPrivacyNone: "Az országodban itt nincs mit beállítani",
+    adsPrivacyFailed: "Nem sikerült megnyitni az űrlapot. Ellenőrizd az internetkapcsolatot, és próbáld újra.",
   },
 };

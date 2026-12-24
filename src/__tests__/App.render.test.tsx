@@ -72,10 +72,10 @@ async function press(r: ReactTestRenderer, label: string) {
 /** Storage of someone past the onboarding. */
 const onboarded = () => memoryKV({ [ONBOARDING_KEY]: JSON.stringify({ v: 1, done: true }) });
 
-async function renderApp(kv: KV = onboarded()): Promise<ReactTestRenderer> {
+async function renderApp(kv: KV = onboarded(), services: Partial<React.ComponentProps<typeof App>> = {}): Promise<ReactTestRenderer> {
   let r!: ReactTestRenderer;
   await act(async () => {
-    r = create(<App kv={kv} pace={INSTANT} sleep={() => Promise.resolve()} decide={async (_s, v, rng) => threshold(17)(v, rng)} />);
+    r = create(<App kv={kv} pace={INSTANT} sleep={() => Promise.resolve()} decide={async (_s, v, rng) => threshold(17)(v, rng)} {...services} />);
   });
   await settle();
   return r;
@@ -121,12 +121,32 @@ const freeStore = {
   plans: async () => [],
   purchase: async () => "error" as const,
   restore: async () => false,
-  manage: async () => {},
+  manage: async () => "none" as const,
   onChange: () => () => {},
 };
-const noAdsHere = { available: false, showRewarded: async () => false, privacyOptions: async () => false };
+const noAdsHere = { available: false, showRewarded: async () => false, privacyOptions: async () => "notRequired" as const };
 
 describe("Oczko Pro limits (a free player)", () => {
+  it("the settings say when there is nothing to manage or to consent to", async () => {
+    const answers = { ads: "notRequired" as "notRequired" | "failed", manage: "none" as "none" | "failed" };
+    const ads = { ...noAdsHere, available: true, privacyOptions: async () => answers.ads };
+    const free = await renderApp(onboarded(), { store: freeStore, ads });
+    await press(free, "Ustawienia");
+    await press(free, "Prywatność reklam");
+    expect(textOf(free)).toContain("nie ma tu nic do ustawienia");
+    answers.ads = "failed";
+    await press(free, "Prywatność reklam");
+    expect(textOf(free)).toContain("Nie udało się otworzyć formularza");
+    const pro = await renderApp(onboarded(), { store: { ...freeStore, isPro: async () => true, manage: async () => answers.manage }, ads });
+    await press(pro, "Ustawienia");
+    expect(textOf(pro)).toContain("zarządzaj subskrypcją");
+    await press(pro, "Oczko Pro");
+    expect(textOf(pro)).toContain("nie ma subskrypcji do zarządzania");
+    answers.manage = "failed";
+    await press(pro, "Oczko Pro");
+    expect(textOf(pro)).toContain("Nie udało się otworzyć sklepu");
+  });
+
   it("one table of 7–8 a day, then the limit sheet", async () => {
     const kv = onboarded();
     let r!: ReactTestRenderer;

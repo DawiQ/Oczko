@@ -677,7 +677,7 @@ partie, profil, historia ostatnich 10 partii, Wi‑Fi do 4 osób.
 - talie, sukna, rewersy; host Pro narzuca wygląd gościom.
 
 Produkty, identyfikatory i ceny (propozycja): `docs/SKLEPY-KONFIGURACJA.md` —
-roczny z 7 dniami próby (29,99 zł / 6,99 €) i „na zawsze” (59,99 zł / 13,99 €).
+roczny z 7 dniami próby (29,99 zł / 6,49 €) i „na zawsze” (59,99 zł / 12,99 €).
 
 **Portfel dzienny (bez Pro):** 3 podpowiedzi trenera, 1 analiza partii,
 1 stół 7–8 osób; reklama z nagrodą: +1 do wybranego limitu albo wygląd
