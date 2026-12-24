@@ -77,7 +77,6 @@
 - [ ] Ekrany `*-persian`, `*-lobby`, `*-round-end`, `*-match-end`, `pl-bank`
       i `en-wifi` w `src/` to podgląd aplikacji z przeglądarki. Przed
       wysłaniem zrobić takie same z telefonu i powtórzyć `npm run screenshots`.
-      Pozostałe pliki w `src/` pokazują stary wygląd — można je usunąć.
 - [ ] Wgrać do Play Console: pl-PL ← `pl/`, pozostałe języki ← `en/`.
 - [ ] App Store (6,7" i 5,5") i zrzuty pozostałych języków — później.
 
